@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TaskFlow — ตารางงานส่วนตัว & บันทึกเวลาเรียนรู้</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#06060f',
+                            900: '#0b0c1c',
+                            850: '#101228',
+                            800: '#161836',
+                            700: '#22244d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Smooth touch interactions for iOS / iPadOS / Android */
+        button, a, select, input, textarea {
+            touch-action: manipulation;
+        }
+        /* Custom sleek scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.28);
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(249, 115, 22, 0.32);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(249, 115, 22, 0.55);
+        }
+        /* Native date/time picker icon visibility in dark mode */
+        .dark input[type="date"]::-webkit-calendar-picker-indicator,
+        .dark input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.85) hue-rotate(180deg);
+            cursor: pointer;
+        }
+        /* Safe bottom padding on iPhone with home indicator */
+        .pb-safe {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-orange-50/40 text-slate-800 dark:bg-obsidian-950 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300 selection:bg-orange-500/25 dark:selection:bg-violet-500/30">
+
+    <!-- Background Ambient Glow -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <!-- Light Mode Subtle Warm Orange Glow -->
+        <div class="dark:hidden">
+            <div class="absolute -top-32 -left-24 w-96 h-96 bg-orange-200/45 rounded-full blur-3xl"></div>
+            <div class="absolute top-1/3 -right-24 w-80 h-80 bg-amber-200/35 rounded-full blur-3xl"></div>
+        </div>
+        <!-- Dark Mode Purple-Navy Glow -->
+        <div class="hidden dark:block">
+            <div class="absolute -top-32 -left-24 w-96 h-96 bg-violet-700/20 rounded-full blur-3xl"></div>
+            <div class="absolute top-1/3 -right-24 w-96 h-96 bg-indigo-700/20 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-32 left-1/3 w-96 h-96 bg-blue-900/20 rounded-full blur-3xl"></div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. HEADER ==================== -->
+    <header class="bg-white/95 dark:bg-obsidian-900/85 backdrop-blur-md border-b border-orange-200/70 dark:border-violet-500/15 sticky top-0 z-30 transition-colors">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 sm:gap-3">
+            <!-- Brand & Date -->
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-orange-500/30 dark:shadow-violet-600/30 shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TaskFlow</h1>
+                        <!-- Google Sheets Sync Status Badge -->
+                        <button onclick="openSettingsModal('sync')" id="sync-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-obsidian-800 text-orange-800 dark:text-slate-300 border border-orange-200 dark:border-violet-500/20 hover:border-orange-400 dark:hover:border-violet-400 transition max-w-[180px] sm:max-w-none truncate">
+                            <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                            <span id="sync-text" class="truncate">บันทึกในเครื่องแล้ว</span>
+                        </button>
+                    </div>
+                    <p id="current-date" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate"></p>
+                </div>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <!-- 90-Day Cycle Countdown Pill (iPad Landscape & Desktop) -->
+                <div id="reset-banner" title="ระบบจะล้างข้อมูลอัตโนมัติเมื่อครบ 90 วันเพื่อเริ่มต้นรอบใหม่" class="hidden lg:flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-violet-950/50 text-orange-700 dark:text-violet-300 border border-orange-200 dark:border-violet-500/25">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-orange-500 dark:text-violet-400"></i>
+                    <span id="reset-countdown-text">รีเซ็ตอัตโนมัติ: -</span>
+                </div>
+
+                <!-- Manual Sync Button (shown when URL configured) -->
+                <button id="btn-manual-sync" onclick="syncWithGoogleSheet({ showNotify: true })" title="ซิงก์ข้อมูลข้ามเครื่องทันที" class="hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-violet-300 border border-orange-200 dark:border-violet-500/20 transition active:scale-95">
+                    <i id="sync-btn-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" id="btn-theme-toggle" title="สลับโหมดสว่าง / โหมดมืด" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-amber-300 border border-orange-200 dark:border-violet-500/20 transition active:scale-95">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Settings / Dropdown Option Manager -->
+                <button onclick="openSettingsModal('options')" title="ตั้งค่าและจัดการตัวเลือก" class="min-h-[40px] px-2.5 sm:px-3.5 rounded-xl bg-white dark:bg-obsidian-800 hover:bg-orange-50 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-violet-500/20 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange-500 dark:text-violet-400"></i>
+                    <span class="hidden sm:inline">ตั้งค่า</span>
+                </button>
+
+                <!-- Primary Add Button (Tablet & Desktop) -->
+                <button onclick="handlePrimaryAdd()" id="btn-primary-add" class="hidden sm:flex min-h-[40px] bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white px-4 rounded-xl text-sm font-medium items-center gap-1.5 transition shadow-md shadow-orange-500/25 dark:shadow-violet-600/25 active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span id="btn-primary-add-label">เพิ่มงานใหม่</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile & iPad Portrait 90-Day Countdown Sub-bar -->
+        <div class="lg:hidden px-4 py-1.5 bg-orange-50/90 dark:bg-violet-950/35 border-t border-orange-200/60 dark:border-violet-500/15 flex items-center justify-center gap-1.5 text-[11px] font-medium text-orange-700 dark:text-violet-300">
+            <i data-lucide="refresh-cw" class="w-3 h-3 text-orange-500 dark:text-violet-400"></i>
+            <span id="reset-countdown-text-mobile">รีเซ็ตอัตโนมัติ: -</span>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 sm:pb-8">
+
+        <!-- 2. SUMMARY CARDS (Visible in Table & Board views) -->
+        <section id="summary-section" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
+            <div class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">งานในช่วงนี้</p>
+                    <p id="stat-total" class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-orange-100/80 dark:bg-violet-500/15 text-orange-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-violet-500/15 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">รอดำเนินการ</p>
+                    <p id="stat-todo" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-violet-500/15 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">กำลังทำ</p>
+                    <p id="stat-inprogress" class="text-2xl font-bold text-blue-600 dark:text-sky-400 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-sky-500/15 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="loader" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-violet-500/15 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">เสร็จสิ้นแล้ว</p>
+                    <p id="stat-done" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. MAIN NAVIGATION TABS & CONTROLS -->
+        <section class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm mb-5 space-y-3.5">
+            <!-- Top Row: 3 Main Mode Tabs -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="grid grid-cols-3 sm:inline-flex bg-orange-50/90 dark:bg-obsidian-850 p-1 rounded-xl border border-orange-200/70 dark:border-violet-500/15 gap-1">
+                    <button onclick="switchView('table')" id="tab-table" class="flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+                        <i data-lucide="table" class="w-4 h-4 shrink-0"></i>
+                        <span>ตารางงาน</span>
+                    </button>
+                    <button onclick="switchView('board')" id="tab-board" class="flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+                        <i data-lucide="kanban" class="w-4 h-4 shrink-0"></i>
+                        <span>บอร์ดสถานะ</span>
+                    </button>
+                    <button onclick="switchView('study')" id="tab-study" class="flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
+                        <span>เวลาเรียนรู้</span>
+                    </button>
+                </div>
+
+                <!-- Date Range Filter (Shown for Table & Board) -->
+                <div id="task-date-controls" class="flex flex-col sm:flex-row flex-wrap sm:items-center gap-2">
+                    <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-100 dark:bg-obsidian-850 p-1 rounded-xl border border-slate-200/70 dark:border-violet-500/15">
+                        <button onclick="setDateFilterMode('week')" id="btn-date-week" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition text-center">สัปดาห์นี้ (จ.-อา.)</button>
+                        <button onclick="setDateFilterMode('all')" id="btn-date-all" class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition text-center">ย้อนดูทั้งหมด</button>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-start gap-1.5 bg-slate-50 dark:bg-obsidian-850 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-violet-500/20">
+                        <input type="date" id="filter-date-start" onchange="onCustomDateChange()" class="bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none text-sm sm:text-xs min-w-0">
+                        <span class="text-slate-400 text-xs shrink-0">ถึง</span>
+                        <input type="date" id="filter-date-end" onchange="onCustomDateChange()" class="bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none text-sm sm:text-xs min-w-0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Second Row: Task Filters (Visible only in Table & Board) -->
+            <div id="task-search-controls" class="pt-3 border-t border-orange-100 dark:border-violet-500/10 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div id="week-info-note" class="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-orange-500 dark:text-violet-400 shrink-0"></i>
+                    <span id="week-info-text">กำลังแสดงงานสัปดาห์นี้ + งานค้างที่ยังไม่เสร็จ</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 md:flex gap-2">
+                    <div class="relative sm:col-span-3 md:col-span-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" oninput="renderApp()" placeholder="ค้นหางาน..." class="w-full md:w-52 pl-9 pr-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 rounded-xl text-base sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30 focus:border-orange-500 dark:focus:border-violet-500 transition">
+                    </div>
+
+                    <select id="filter-category" onchange="renderApp()" class="px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 rounded-xl text-base sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                        <!-- Dynamically populated -->
+                    </select>
+
+                    <select id="filter-priority" onchange="renderApp()" class="px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 rounded-xl text-base sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                        <option value="all">ทุกระดับความสำคัญ</option>
+                        <option value="high">🔴 ด่วนมาก</option>
+                        <option value="medium">🟡 ปานกลาง</option>
+                        <option value="low">🟢 ทั่วไป</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 1: TABLE VIEW (Responsive: Cards on Mobile, Table on iPad/Desktop) ==================== -->
+        <section id="view-table">
+            <!-- Mobile Card List (< 768px) -->
+            <div id="mobile-task-list" class="md:hidden space-y-3">
+                <!-- Injected by JS -->
+            </div>
+
+            <!-- iPad & Desktop Full Table (>= 768px) -->
+            <div id="desktop-table-wrapper" class="hidden md:block bg-white dark:bg-obsidian-900/90 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-orange-50/70 dark:bg-obsidian-850/90 border-b border-orange-200/70 dark:border-violet-500/15 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                                <th class="py-3.5 px-4 w-12 text-center">เสร็จ</th>
+                                <th class="py-3.5 px-4">ชื่องาน / รายละเอียด</th>
+                                <th class="py-3.5 px-4">หมวดหมู่</th>
+                                <th class="py-3.5 px-4">ความสำคัญ</th>
+                                <th class="py-3.5 px-4">วันที่</th>
+                                <th class="py-3.5 px-4">สถานะ</th>
+                                <th class="py-3.5 px-4 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-100 dark:divide-violet-500/10 text-sm">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Shared Empty State -->
+            <div id="table-empty-state" class="hidden bg-white dark:bg-obsidian-900/90 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 py-14 px-4 text-center shadow-sm">
+                <div class="w-16 h-16 bg-orange-50 dark:bg-obsidian-800 rounded-2xl flex items-center justify-center mx-auto mb-3 text-orange-400 dark:text-violet-400/60">
+                    <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">ไม่มีรายการงานในช่วงนี้</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">กดปุ่ม "+ เพิ่มงานใหม่" หรือเปลี่ยนช่วงวันที่เพื่อดูรายการย้อนหลัง</p>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: KANBAN BOARD VIEW ==================== -->
+        <section id="view-board" class="hidden grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Todo Column -->
+            <div class="bg-white/75 dark:bg-obsidian-900/70 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 flex flex-col shadow-sm">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50"></span>
+                        <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm">รอดำเนินการ</h3>
+                    </div>
+                    <span id="board-count-todo" class="text-xs font-semibold bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-slate-300 px-2.5 py-0.5 rounded-full border border-orange-200 dark:border-violet-500/20">0</span>
+                </div>
+                <div id="board-col-todo" class="space-y-3 flex-1 min-h-[140px] md:min-h-[220px]"></div>
+            </div>
+
+            <!-- In Progress Column -->
+            <div class="bg-white/75 dark:bg-obsidian-900/70 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 flex flex-col shadow-sm">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-sm shadow-sky-500/50"></span>
+                        <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm">กำลังทำ</h3>
+                    </div>
+                    <span id="board-count-inprogress" class="text-xs font-semibold bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-slate-300 px-2.5 py-0.5 rounded-full border border-orange-200 dark:border-violet-500/20">0</span>
+                </div>
+                <div id="board-col-inprogress" class="space-y-3 flex-1 min-h-[140px] md:min-h-[220px]"></div>
+            </div>
+
+            <!-- Done Column -->
+            <div class="bg-white/75 dark:bg-obsidian-900/70 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 flex flex-col shadow-sm">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
+                        <h3 class="font-semibold text-slate-800 dark:text-slate-100 text-sm">เสร็จสิ้นแล้ว</h3>
+                    </div>
+                    <span id="board-count-done" class="text-xs font-semibold bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-slate-300 px-2.5 py-0.5 rounded-full border border-orange-200 dark:border-violet-500/20">0</span>
+                </div>
+                <div id="board-col-done" class="space-y-3 flex-1 min-h-[140px] md:min-h-[220px]"></div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: STUDY TIMELINE (24-HOUR VERTICAL SCHEDULE) ==================== -->
+        <section id="view-study" class="hidden space-y-5">
+            <!-- Study Controls Bar -->
+            <div class="bg-white dark:bg-obsidian-900/90 p-3.5 sm:p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+                <!-- Date Stepper -->
+                <div class="flex items-center gap-1.5 w-full lg:w-auto">
+                    <button onclick="shiftStudyDate(-1)" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-obsidian-850 hover:bg-orange-100 dark:hover:bg-obsidian-700 border border-slate-200 dark:border-violet-500/20 transition active:scale-95" title="วันก่อนหน้า">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <input type="date" id="study-date-picker" onchange="onStudyDateChange()" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 text-base sm:text-sm font-medium text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                    <button onclick="shiftStudyDate(1)" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-obsidian-850 hover:bg-orange-100 dark:hover:bg-obsidian-700 border border-slate-200 dark:border-violet-500/20 transition active:scale-95" title="วันถัดไป">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="setStudyDateToday()" class="min-h-[40px] px-3.5 rounded-xl text-xs font-semibold bg-orange-50 dark:bg-violet-500/15 text-orange-700 dark:text-violet-300 border border-orange-200 dark:border-violet-500/25 hover:bg-orange-100 dark:hover:bg-violet-500/25 transition active:scale-95">วันนี้</button>
+                </div>
+
+                <!-- Subject Filter & Total Summary -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <select id="filter-study-subject" onchange="renderStudyView()" class="px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 rounded-xl text-base sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                        <!-- Dynamically populated -->
+                    </select>
+
+                    <div class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500/10 to-amber-500/15 dark:from-violet-600/20 dark:to-indigo-600/20 border border-orange-300/70 dark:border-violet-500/30">
+                        <i data-lucide="clock" class="w-4 h-4 text-orange-600 dark:text-violet-400"></i>
+                        <span class="text-xs text-slate-600 dark:text-slate-300">รวมวันนี้:</span>
+                        <span id="study-total-duration" class="text-sm font-bold text-orange-700 dark:text-violet-300">0 นาที</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Study Content Grid: 24-Hour Timeline + Summary Sidebar -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left/Main: 24-Hour Vertical Timeline -->
+                <div class="lg:col-span-8 bg-white dark:bg-obsidian-900/90 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-4 sm:px-5 py-3.5 border-b border-orange-100 dark:border-violet-500/15 flex items-center justify-between gap-2 bg-orange-50/40 dark:bg-obsidian-850/60">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="calendar-clock" class="w-4 h-4 text-orange-500 dark:text-violet-400 shrink-0"></i>
+                            <h2 id="study-list-heading" class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white truncate">ตารางเวลาเรียนรู้</h2>
+                        </div>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">แตะช่องเวลาเพื่อเพิ่มบันทึก</span>
+                    </div>
+
+                    <!-- Scrollable 24-Hour Grid (00:00 - 23:00) -->
+                    <div id="study-timeline-scroll" class="relative overflow-y-auto max-h-[62vh] sm:max-h-[640px] select-none">
+                        <div id="study-timeline-canvas" class="relative w-full" style="height: 1344px;">
+                            <!-- Hour rows (00:00 - 23:00) -->
+                            <div id="study-timeline-grid" class="absolute inset-0"></div>
+                            <!-- Current time line (shown only when viewing today) -->
+                            <div id="study-now-line" class="hidden absolute left-14 sm:left-16 right-0 z-20 pointer-events-none flex items-center">
+                                <span class="w-2.5 h-2.5 rounded-full bg-orange-500 dark:bg-violet-400 -ml-1.5 shadow"></span>
+                                <div class="flex-1 h-[2px] bg-orange-500/80 dark:bg-violet-400/80"></div>
+                            </div>
+                            <!-- Solid Study Duration Bars -->
+                            <div id="study-timeline-blocks" class="absolute top-0 bottom-0 left-14 sm:left-16 right-2 sm:right-3 z-10 pointer-events-none"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Daily Quick List & 90-Day Subject Breakdown -->
+                <div class="lg:col-span-4 space-y-5">
+                    <!-- Today's Study Sessions Quick List -->
+                    <div class="bg-white dark:bg-obsidian-900/90 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm p-4 sm:p-5">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-orange-500 dark:text-violet-400"></i>
+                                <span>รายการเรียนของวันนี้</span>
+                            </h3>
+                            <button onclick="openStudyModal()" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-violet-500/15 text-orange-600 dark:text-violet-300 hover:bg-orange-100 dark:hover:bg-violet-500/25 border border-orange-200 dark:border-violet-500/25 transition">
+                                + เพิ่ม
+                            </button>
+                        </div>
+                        <div id="study-daily-list" class="space-y-2.5">
+                            <!-- Daily cards injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- 90-Day Subject Breakdown -->
+                    <div class="bg-white dark:bg-obsidian-900/90 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm p-4 sm:p-5">
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-orange-500 dark:text-indigo-400"></i>
+                            <span>สรุปเวลาสะสมรายวิชา (รอบ 90 วัน)</span>
+                        </h3>
+                        <div id="study-subject-stats" class="space-y-3.5 text-xs">
+                            <!-- Stats injected by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MOBILE FLOATING ACTION BUTTON (< 640px) ==================== -->
+    <button onclick="handlePrimaryAdd()" id="mobile-fab" class="sm:hidden fixed right-4 bottom-5 z-30 h-14 px-5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-600 text-white shadow-xl shadow-orange-500/35 dark:shadow-violet-600/40 flex items-center gap-2 font-semibold text-sm active:scale-95 transition">
+        <i data-lucide="plus" class="w-5 h-5"></i>
+        <span id="mobile-fab-label">เพิ่มงานใหม่</span>
+    </button>
+
+    <!-- ==================== MODAL 1: ADD / EDIT TASK ==================== -->
+    <div id="task-modal" onclick="handleBackdropClose(event, closeTaskModal)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-obsidian-900 rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 pb-safe shadow-2xl border-t sm:border border-orange-200/80 dark:border-violet-500/25">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="task-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">เพิ่มงานใหม่</h2>
+                <button onclick="closeTaskModal()" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-obsidian-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="task-form" onsubmit="saveTask(event)" class="space-y-4">
+                <input type="hidden" id="task-id">
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ชื่องาน <span class="text-rose-500">*</span></label>
+                    <input type="text" id="task-title" required placeholder="เช่น สรุปแผนงานประจำสัปดาห์" class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">รายละเอียดเพิ่มเติม</label>
+                    <textarea id="task-desc" rows="2" placeholder="โน้ตย่อ หรือสิ่งที่ต้องเตรียม..." class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">หมวดหมู่</label>
+                        <select id="task-category" class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ความสำคัญ</label>
+                        <select id="task-priority" class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                            <option value="high">🔴 ด่วนมาก</option>
+                            <option value="medium" selected>🟡 ปานกลาง</option>
+                            <option value="low">🟢 ทั่วไป</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">วันที่</label>
+                        <input type="date" id="task-date" required class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">สถานะ</label>
+                        <select id="task-status" class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                            <option value="todo">รอดำเนินการ</option>
+                            <option value="inprogress">กำลังทำ</option>
+                            <option value="done">เสร็จสิ้นแล้ว</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-violet-500/15">
+                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2.5 sm:py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-obsidian-800 rounded-xl transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2.5 sm:py-2 text-sm font-medium bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white rounded-xl shadow-md shadow-orange-500/25 dark:shadow-violet-600/25 transition">บันทึกงาน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: ADD / EDIT STUDY LOG ==================== -->
+    <div id="study-modal" onclick="handleBackdropClose(event, closeStudyModal)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-obsidian-900 rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 pb-safe shadow-2xl border-t sm:border border-orange-200/80 dark:border-violet-500/25">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="study-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">บันทึกเวลาเรียนรู้</h2>
+                <button onclick="closeStudyModal()" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-obsidian-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="study-form" onsubmit="saveStudyLog(event)" class="space-y-4">
+                <input type="hidden" id="study-id">
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">วิชา / ทักษะ / ภาษา <span class="text-rose-500">*</span></label>
+                    <select id="study-subject" required class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30"></select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">วันที่เรียน <span class="text-rose-500">*</span></label>
+                    <input type="date" id="study-date" required class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">เวลาเริ่ม <span class="text-rose-500">*</span></label>
+                        <input type="time" id="study-start" required class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">เวลาจบ <span class="text-rose-500">*</span></label>
+                        <input type="time" id="study-end" required class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">สีแถบหมวดวิชา</label>
+                    <div class="flex items-center gap-3" id="study-color-picker">
+                        <label class="cursor-pointer"><input type="radio" name="study-color" value="orange" checked class="sr-only peer"><span class="block w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 ring-2 ring-transparent peer-checked:ring-slate-800 dark:peer-checked:ring-white peer-checked:scale-110 transition shadow"></span></label>
+                        <label class="cursor-pointer"><input type="radio" name="study-color" value="violet" class="sr-only peer"><span class="block w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-700 ring-2 ring-transparent peer-checked:ring-slate-800 dark:peer-checked:ring-white peer-checked:scale-110 transition shadow"></span></label>
+                        <label class="cursor-pointer"><input type="radio" name="study-color" value="indigo" class="sr-only peer"><span class="block w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-blue-700 ring-2 ring-transparent peer-checked:ring-slate-800 dark:peer-checked:ring-white peer-checked:scale-110 transition shadow"></span></label>
+                        <label class="cursor-pointer"><input type="radio" name="study-color" value="blue" class="sr-only peer"><span class="block w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 ring-2 ring-transparent peer-checked:ring-slate-800 dark:peer-checked:ring-white peer-checked:scale-110 transition shadow"></span></label>
+                        <label class="cursor-pointer"><input type="radio" name="study-color" value="emerald" class="sr-only peer"><span class="block w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 ring-2 ring-transparent peer-checked:ring-slate-800 dark:peer-checked:ring-white peer-checked:scale-110 transition shadow"></span></label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">โน้ต / หัวข้อที่เรียน</label>
+                    <textarea id="study-note" rows="2" placeholder="เช่น ฝึกฟัง Podcast + ท่องศัพท์ 20 คำ" class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30"></textarea>
+                </div>
+
+                <p id="study-time-error" class="hidden text-xs text-rose-500 font-medium">⚠️ เวลาจบต้องมากกว่าเวลาเริ่ม</p>
+
+                <div class="pt-3 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-violet-500/15">
+                    <button type="button" id="btn-delete-study-in-modal" onclick="deleteCurrentStudyLog()" class="hidden px-3 py-2 text-xs font-medium text-rose-500 hover:bg-rose-500/10 rounded-xl transition">ลบรายการนี้</button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeStudyModal()" class="px-4 py-2.5 sm:py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-obsidian-800 rounded-xl transition">ยกเลิก</button>
+                        <button type="submit" class="px-5 py-2.5 sm:py-2 text-sm font-medium bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white rounded-xl shadow-md shadow-orange-500/25 dark:shadow-violet-600/25 transition">บันทึกเวลา</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: SETTINGS (DROPDOWN MANAGER & MULTI-DEVICE SYNC) ==================== -->
+    <div id="settings-modal" onclick="handleBackdropClose(event, closeSettingsModal)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-obsidian-900 rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[92dvh] flex flex-col shadow-2xl border-t sm:border border-orange-200/80 dark:border-violet-500/25 overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 border-b border-orange-100 dark:border-violet-500/15 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5 text-orange-500 dark:text-violet-400"></i>
+                    <span>ตั้งค่าระบบ & ตัวเลือก</span>
+                </h2>
+                <button onclick="closeSettingsModal()" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-obsidian-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Settings Tabs -->
+            <div class="px-5 sm:px-6 pt-3 border-b border-slate-200 dark:border-violet-500/15 flex gap-4 sm:gap-5 text-xs sm:text-sm font-medium overflow-x-auto">
+                <button onclick="switchSettingsTab('options')" id="stab-options" class="pb-2.5 border-b-2 transition whitespace-nowrap">จัดการ Dropdown</button>
+                <button onclick="switchSettingsTab('sync')" id="stab-sync" class="pb-2.5 border-b-2 transition whitespace-nowrap">ซิงก์ Google Sheets</button>
+                <button onclick="switchSettingsTab('cycle')" id="stab-cycle" class="pb-2.5 border-b-2 transition whitespace-nowrap">รอบรีเซ็ต 90 วัน</button>
+            </div>
+
+            <!-- Settings Body -->
+            <div class="p-5 sm:p-6 pb-safe overflow-y-auto space-y-5 flex-1">
+                <!-- TAB A: Dropdown Option Manager -->
+                <div id="settings-panel-options" class="space-y-6">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-2">หมวดหมู่งาน (To-Do Categories)</h3>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" id="new-task-cat-input" placeholder="เพิ่มหมวดหมู่ใหม่..." class="flex-1 px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                            <button onclick="addDropdownOption('taskCategories')" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 dark:bg-violet-600 dark:hover:bg-violet-500 text-white rounded-xl text-sm font-medium transition">เพิ่ม</button>
+                        </div>
+                        <div id="list-task-categories" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <hr class="border-slate-200 dark:border-violet-500/15">
+
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-2">วิชา / ทักษะ / ภาษา (Study Subjects)</h3>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" id="new-study-subj-input" placeholder="เพิ่มวิชาหรือภาษาใหม่..." class="flex-1 px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                            <button onclick="addDropdownOption('studySubjects')" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition">เพิ่ม</button>
+                        </div>
+                        <div id="list-study-subjects" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- TAB B: Google Sheets Multi-Device Smart Sync -->
+                <div id="settings-panel-sync" class="hidden space-y-4">
+                    <div class="p-3.5 rounded-xl bg-orange-50 dark:bg-violet-950/40 border border-orange-200 dark:border-violet-500/25 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1">
+                        <p><strong>ระบบซิงก์อัจฉริยะข้ามหลายเครื่อง (Smart Merge Sync):</strong></p>
+                        <ul class="list-disc list-inside space-y-0.5 text-[11px] sm:text-xs">
+                            <li>ผสานข้อมูลจากคอมพิวเตอร์ มือถือ และ iPad ตามเวลาแก้ไขล่าสุดของแต่ละรายการ <strong>ไม่เขียนทับงานจากอีกเครื่องหาย</strong></li>
+                            <li>ดึงข้อมูลอัตโนมัติทุกครั้งที่สลับกลับมาเปิดหน้าเว็บ และซิงก์อัตโนมัติทุก 30 วินาที</li>
+                            <li>รองรับข้อมูลขนาดใหญ่ (แบ่งเก็บหลายแถวใน Google Sheet อัตโนมัติ ไม่ติดลิมิต 50,000 ตัวอักษร)</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Google Apps Script Web App URL</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 sm:py-2 bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/25 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                            <button onclick="saveGoogleSheetUrl()" class="px-4 py-2.5 sm:py-2 bg-gradient-to-r from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-600 text-white rounded-xl text-sm font-medium transition whitespace-nowrap">บันทึก & ซิงก์</button>
+                        </div>
+                        <p id="last-sync-time-display" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5"></p>
+                    </div>
+
+                    <!-- Setup Guide & Copyable Apps Script v2 -->
+                    <div class="border border-slate-200 dark:border-violet-500/20 rounded-xl overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-obsidian-850 flex items-center justify-between border-b border-slate-200 dark:border-violet-500/15">
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">โค้ด Apps Script v2 (รองรับ Lock + ข้ามเครื่อง)</span>
+                            <button onclick="copyAppsScript()" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 dark:bg-violet-600 dark:hover:bg-violet-500 text-white flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกโค้ด
+                            </button>
+                        </div>
+                        <div class="p-3.5 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li>สร้าง/เปิด Google Sheet → เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+                                <li>วางโค้ดด้านล่างแทนที่ของเดิมแล้วกดบันทึก</li>
+                                <li>กด <strong>ทำให้ใช้งานได้ (Deploy) → การทำให้ใช้งานได้รายการใหม่</strong> เลือก <strong>เว็บแอป (Web app)</strong></li>
+                                <li>ผู้ที่มีสิทธิ์เข้าถึงเลือก <strong>ทุกคน (Anyone)</strong> แล้วนำลิงก์ <code>/exec</code> มาวางในทุกเครื่องที่ใช้งาน</li>
+                            </ol>
+                            <textarea id="apps-script-code" readonly rows="8" class="w-full mt-2 p-2.5 rounded-lg bg-slate-900 text-orange-300 dark:text-violet-300 font-mono text-[11px] focus:outline-none border border-slate-700 dark:border-violet-500/20"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB C: 90-Day Auto-Reset Info -->
+                <div id="settings-panel-cycle" class="hidden space-y-4">
+                    <div class="p-4 rounded-xl bg-orange-50/70 dark:bg-obsidian-850 border border-orange-200/70 dark:border-violet-500/20 space-y-2 text-sm">
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-600 dark:text-slate-400">วันที่เริ่มต้นรอบปัจจุบัน:</span>
+                            <span id="cycle-start-display" class="font-semibold text-slate-900 dark:text-white">-</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-600 dark:text-slate-400">วันที่รีเซ็ตอัตโนมัติ (ครบ 90 วัน):</span>
+                            <span id="cycle-end-display" class="font-semibold text-orange-600 dark:text-violet-400">-</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-600 dark:text-slate-400">เวลาที่เหลือ:</span>
+                            <span id="cycle-remain-display" class="font-semibold text-emerald-600 dark:text-emerald-400">-</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        เมื่อครบ 90 วัน ระบบจะล้างรายการงานและบันทึกเวลาเรียนรู้เก่าออกโดยอัตโนมัติเพื่อเริ่มรอบใหม่ (หมวดหมู่ วิชาเรียน และลิงก์ Google Sheets จะยังคงอยู่ครบถ้วน)
+                    </p>
+                    <div class="pt-2">
+                        <button onclick="requestManualCycleReset()" class="w-full py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold transition">
+                            ล้างข้อมูลและเริ่มนับรอบ 90 วันใหม่ทันที
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: CUSTOM CONFIRMATION ==================== -->
+    <div id="confirm-modal" onclick="handleBackdropClose(event, closeConfirmModal)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-obsidian-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-orange-200/80 dark:border-violet-500/25 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">ยืนยันการดำเนินการ?</h3>
+            <p id="confirm-desc" class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-5">รายการนี้จะถูกลบออกทันที</p>
+            <div class="flex gap-2.5 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-obsidian-800 hover:bg-slate-200 dark:hover:bg-obsidian-700 rounded-xl transition">ยกเลิก</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 bg-slate-900 dark:bg-obsidian-800 text-white px-4 py-3 rounded-xl shadow-xl border border-orange-500/35 dark:border-violet-500/35 text-xs sm:text-sm font-medium flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50 max-w-[90vw] sm:max-w-sm pointer-events-none">
+        <i id="toast-icon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-msg">บันทึกสำเร็จ</span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // ==========================================
+        // 1. CONSTANTS & HELPERS
+        // ==========================================
+        const STORAGE_KEY = 'taskflow_personal_state_v3';
+        const LEGACY_STORAGE_KEY = 'taskflow_personal_state_v2';
+        const GSHEET_URL_KEY = 'taskflow_gsheet_api_url';
+        const THEME_KEY = 'taskflow_theme';
+        const AUTO_SYNC_INTERVAL_MS = 30000; // Auto-pull every 30s when active
+
+        const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var dbSheet = ss.getSheetByName("AppDB") || ss.insertSheet("AppDB");
+  var lastRow = dbSheet.getLastRow();
+  var raw = "";
+  if (lastRow > 0) {
+    var values = dbSheet.getRange(1, 1, lastRow, 1).getValues();
+    for (var i = 0; i < values.length; i++) {
+      if (values[i][0]) raw += String(values[i][0]);
+    }
+  }
+  return ContentService.createTextOutput(raw ? raw : "{}")
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000); // Wait up to 10s if another device is writing
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var jsonStr = e.postData.contents;
+    var data = JSON.parse(jsonStr);
+
+    // 1) Save full JSON state in chunks (safe beyond 50,000 chars)
+    var dbSheet = ss.getSheetByName("AppDB") || ss.insertSheet("AppDB");
+    dbSheet.clearContents();
+    var chunkSize = 40000;
+    var chunks = [];
+    for (var i = 0; i < jsonStr.length; i += chunkSize) {
+      chunks.push([jsonStr.substring(i, i + chunkSize)]);
+    }
+    if (chunks.length > 0) {
+      dbSheet.getRange(1, 1, chunks.length, 1).setValues(chunks);
+    }
+    dbSheet.getRange(1, 2).setValue("Last Sync: " + new Date().toLocaleString());
+
+    // 2) Export readable Tasks sheet
+    var taskSheet = ss.getSheetByName("Tasks") || ss.insertSheet("Tasks");
+    taskSheet.clearContents();
+    var taskRows = [["ID", "ชื่องาน", "รายละเอียด", "หมวดหมู่", "ความสำคัญ", "วันที่", "สถานะ"]];
+    (data.tasks || []).forEach(function(t) {
+      taskRows.push([t.id, t.title, t.desc || "", t.category, t.priority, t.date, t.status]);
+    });
+    taskSheet.getRange(1, 1, taskRows.length, 7).setValues(taskRows);
+
+    // 3) Export readable StudyLogs sheet
+    var studySheet = ss.getSheetByName("StudyLogs") || ss.insertSheet("StudyLogs");
+    studySheet.clearContents();
+    var studyRows = [["ID", "วิชา/ทักษะ", "วันที่", "เวลาเริ่ม", "เวลาจบ", "โน้ต"]];
+    (data.studyLogs || []).forEach(function(s) {
+      studyRows.push([s.id, s.subject, s.date, s.startTime, s.endTime, s.note || ""]);
+    });
+    studySheet.getRange(1, 1, studyRows.length, 6).setValues(studyRows);
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "ok", syncedAt: Date.now() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+        function generateId(prefix) {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        function formatDateISO(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseLocalDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDays(dateStr, days) {
+            const d = parseLocalDate(dateStr);
+            d.setDate(d.getDate() + days);
+            return formatDateISO(d);
+        }
+
+        function getTodayStr() {
+            return formatDateISO(new Date());
+        }
+
+        function getCurrentWeekRange() {
+            const today = new Date();
+            const day = today.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday);
+            const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+            return {
+                start: formatDateISO(monday),
+                end: formatDateISO(sunday)
+            };
+        }
+
+        function formatThaiDateShort(dateStr) {
+            if (!dateStr) return '-';
+            const today = getTodayStr();
+            if (dateStr === today) return '<span class="text-orange-600 dark:text-violet-400 font-semibold">วันนี้</span>';
+            const d = parseLocalDate(dateStr);
+            return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+        }
+
+        function formatThaiDateFull(dateStr) {
+            if (!dateStr) return '-';
+            const d = parseLocalDate(dateStr);
+            return d.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function timeToMinutes(timeStr) {
+            if (!timeStr || !timeStr.includes(':')) return 0;
+            const [h, m] = timeStr.split(':').map(Number);
+            return (h || 0) * 60 + (m || 0);
+        }
+
+        function formatDurationThai(totalMins) {
+            if (totalMins <= 0) return '0 นาที';
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            if (h > 0 && m > 0) return `${h} ชม. ${m} น.`;
+            if (h > 0) return `${h} ชม.`;
+            return `${m} นาที`;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 2. APPLICATION STATE & MULTI-DEVICE SYNC FLAGS
+        // ==========================================
+        let googleSheetUrl = localStorage.getItem(GSHEET_URL_KEY) || '';
+        let currentView = 'table';      // 'table' | 'board' | 'study'
+        let dateFilterMode = 'week';    // 'week' | 'custom' | 'all'
+        let selectedStudyDate = getTodayStr();
+        let hasAutoScrolledStudy = false;
+        let confirmCallback = null;
+        let toastTimer = null;
+        let isSyncing = false;
+        let pendingPush = false;
+        let lastSyncTimestamp = 0;
+
+        function createDefaultState() {
+            const today = getTodayStr();
+            const now = Date.now();
+            return {
+                cycleStartDate: today,
+                cycleUpdatedAt: now,
+                optionsUpdatedAt: now,
+                customOptions: {
+                    taskCategories: ['งานประจำ', 'ส่วนตัว', 'สุขภาพ', 'การเงิน'],
+                    studySubjects: ['ภาษาอังกฤษ', 'เขียนโค้ด', 'ภาษาญี่ปุ่น', 'อ่านหนังสือ']
+                },
+                tasks: [
+                    {
+                        id: generateId('t'),
+                        title: 'วางแผนเป้าหมายประจำสัปดาห์',
+                        desc: 'จัดลำดับความสำคัญงานที่ต้องทำให้เสร็จก่อนวันศุกร์',
+                        category: 'งานประจำ',
+                        priority: 'high',
+                        date: today,
+                        status: 'inprogress',
+                        updatedAt: now
+                    },
+                    {
+                        id: generateId('t'),
+                        title: 'ออกกำลังกาย 30 นาที',
+                        desc: 'วิ่งเบาๆ หรือยืดเหยียดช่วงเย็น',
+                        category: 'สุขภาพ',
+                        priority: 'medium',
+                        date: today,
+                        status: 'todo',
+                        updatedAt: now
+                    }
+                ],
+                studyLogs: [
+                    {
+                        id: generateId('s'),
+                        subject: 'ภาษาอังกฤษ',
+                        date: today,
+                        startTime: '09:00',
+                        endTime: '10:30',
+                        color: 'orange',
+                        note: 'ฝึกฟัง Podcast และสรุปคำศัพท์ใหม่',
+                        updatedAt: now
+                    },
+                    {
+                        id: generateId('s'),
+                        subject: 'เขียนโค้ด',
+                        date: today,
+                        startTime: '19:00',
+                        endTime: '21:00',
+                        color: 'violet',
+                        note: 'ฝึกทำโปรเจกต์เว็บส่วนตัว',
+                        updatedAt: now
+                    }
+                ],
+                deletedIds: {}
+            };
+        }
+
+        function normalizeState(raw) {
+            const base = createDefaultState();
+            if (!raw || typeof raw !== 'object') return base;
+            const now = Date.now();
+            const tasks = Array.isArray(raw.tasks) ? raw.tasks.map(t => ({ ...t, updatedAt: t.updatedAt || now })) : [];
+            const studyLogs = Array.isArray(raw.studyLogs) ? raw.studyLogs.map(s => ({ ...s, updatedAt: s.updatedAt || now })) : [];
+            return {
+                cycleStartDate: raw.cycleStartDate || base.cycleStartDate,
+                cycleUpdatedAt: raw.cycleUpdatedAt || now,
+                optionsUpdatedAt: raw.optionsUpdatedAt || now,
+                customOptions: {
+                    taskCategories: (raw.customOptions && Array.isArray(raw.customOptions.taskCategories) && raw.customOptions.taskCategories.length)
+                        ? raw.customOptions.taskCategories
+                        : base.customOptions.taskCategories,
+                    studySubjects: (raw.customOptions && Array.isArray(raw.customOptions.studySubjects) && raw.customOptions.studySubjects.length)
+                        ? raw.customOptions.studySubjects
+                        : base.customOptions.studySubjects
+                },
+                tasks,
+                studyLogs,
+                deletedIds: (raw.deletedIds && typeof raw.deletedIds === 'object') ? raw.deletedIds : {}
+            };
+        }
+
+        let state = (() => {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+                return saved ? normalizeState(JSON.parse(saved)) : createDefaultState();
+            } catch (e) {
+                return createDefaultState();
+            }
+        })();
+
+        // ==========================================
+        // 3. INITIALIZATION & GLOBAL LISTENERS
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Display today's Thai date
+            const now = new Date();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('th-TH', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+
+            // Fill Apps Script textarea & URL input
+            document.getElementById('apps-script-code').value = GOOGLE_APPS_SCRIPT_TEMPLATE;
+            document.getElementById('gsheet-url-input').value = googleSheetUrl;
+
+            // Apply saved theme (default: light or dark as saved; default light if not set so orange accent shines, or dark)
+            const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+            applyTheme(savedTheme);
+
+            // Study date picker default today
+            document.getElementById('study-date-picker').value = selectedStudyDate;
+
+            // Check 90-day cycle reset
+            check90DayReset(true);
+
+            // Populate dropdowns & initial render
+            populateAllDropdowns();
+            setDateFilterMode('week', false);
+            switchView('table');
+            updateSyncControlsVisibility();
+
+            // Pull latest data from Google Sheets if configured
+            if (googleSheetUrl) {
+                syncWithGoogleSheet({ showNotify: false });
+            } else {
+                setSyncBadge('local', 'บันทึกในเครื่องแล้ว');
+            }
+
+            // Periodic multi-device sync every 30s when tab is active
+            setInterval(() => {
+                if (googleSheetUrl && document.visibilityState === 'visible' && !isSyncing) {
+                    syncWithGoogleSheet({ showNotify: false });
+                }
+            }, AUTO_SYNC_INTERVAL_MS);
+
+            // Auto-sync when returning to tab or coming back online
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && googleSheetUrl && !isSyncing) {
+                    syncWithGoogleSheet({ showNotify: false });
+                }
+            });
+            window.addEventListener('online', () => {
+                if (googleSheetUrl) {
+                    syncWithGoogleSheet({ showNotify: true });
+                }
+            });
+
+            // Close modals with Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeTaskModal();
+                    closeStudyModal();
+                    closeSettingsModal();
+                    closeConfirmModal();
+                }
+            });
+
+            lucide.createIcons();
+        });
+
+        // ==========================================
+        // 4. THEME SYSTEM (LIGHT ORANGE / DARK PURPLE)
+        // ==========================================
+        function applyTheme(mode) {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (mode === 'dark') {
+                html.classList.add('dark');
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                html.classList.remove('dark');
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            localStorage.setItem(THEME_KEY, mode);
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(isDark ? 'light' : 'dark');
+        }
+
+        // ==========================================
+        // 5. STATE PERSISTENCE & SMART MULTI-DEVICE SYNC
+        // ==========================================
+        function saveState(shouldPushRemote = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                showToast('พื้นที่จัดเก็บในเครื่องเต็ม', true);
+            }
+
+            if (googleSheetUrl && shouldPushRemote) {
+                syncWithGoogleSheet({ pushAfterMerge: true, showNotify: false });
+            } else if (!googleSheetUrl) {
+                setSyncBadge('local', 'บันทึกในเครื่องแล้ว');
+            }
+        }
+
+        function setSyncBadge(status, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-text');
+            const btnIcon = document.getElementById('sync-btn-icon');
+            label.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+                status === 'syncing' ? 'bg-amber-400 animate-pulse' :
+                status === 'synced' ? 'bg-emerald-500' :
+                status === 'error' ? 'bg-rose-500' :
+                'bg-emerald-500'
+            );
+            if (btnIcon) {
+                if (status === 'syncing') btnIcon.classList.add('animate-spin');
+                else btnIcon.classList.remove('animate-spin');
+            }
+        }
+
+        function updateSyncControlsVisibility() {
+            const btn = document.getElementById('btn-manual-sync');
+            if (googleSheetUrl) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+            updateLastSyncDisplay();
+        }
+
+        function updateLastSyncDisplay() {
+            const el = document.getElementById('last-sync-time-display');
+            if (!el) return;
+            if (!googleSheetUrl) {
+                el.textContent = 'ยังไม่ได้เชื่อมต่อ Google Sheets (กำลังบันทึกเฉพาะในเครื่องนี้)';
+            } else if (lastSyncTimestamp) {
+                const t = new Date(lastSyncTimestamp).toLocaleTimeString('th-TH');
+                el.textContent = `ซิงก์ล่าสุดเมื่อเวลา ${t}`;
+            } else {
+                el.textContent = 'พร้อมซิงก์กับ Google Sheets';
+            }
+        }
+
+        // Merge two arrays of items by id + updatedAt + deletedIds tombstones
+        function mergeItemArrays(localArr, remoteArr, mergedDeleted) {
+            const map = new Map();
+            [...(remoteArr || []), ...(localArr || [])].forEach(item => {
+                if (!item || !item.id) return;
+                const delTime = mergedDeleted[item.id] || 0;
+                const itemTime = item.updatedAt || 0;
+                if (delTime >= itemTime) return; // Deleted more recently
+                const existing = map.get(item.id);
+                if (!existing || itemTime >= (existing.updatedAt || 0)) {
+                    map.set(item.id, item);
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function mergeStates(localState, remoteState) {
+            if (!remoteState || typeof remoteState !== 'object' || Object.keys(remoteState).length === 0) {
+                return localState;
+            }
+            const r = normalizeState(remoteState);
+
+            // Merge deletedIds tombstones (keep newest deletion timestamp, prune > 100 days old)
+            const cutoff = Date.now() - (100 * 86400000);
+            const mergedDeleted = {};
+            const allDelKeys = new Set([...Object.keys(localState.deletedIds || {}), ...Object.keys(r.deletedIds || {})]);
+            allDelKeys.forEach(k => {
+                const ts = Math.max(localState.deletedIds?.[k] || 0, r.deletedIds?.[k] || 0);
+                if (ts > cutoff) mergedDeleted[k] = ts;
+            });
+
+            // If one side did a manual/auto 90-day cycle reset more recently, honor its cycleStartDate
+            const useRemoteCycle = (r.cycleUpdatedAt || 0) > (localState.cycleUpdatedAt || 0);
+            const useRemoteOptions = (r.optionsUpdatedAt || 0) > (localState.optionsUpdatedAt || 0);
+
+            return {
+                cycleStartDate: useRemoteCycle ? r.cycleStartDate : localState.cycleStartDate,
+                cycleUpdatedAt: Math.max(localState.cycleUpdatedAt || 0, r.cycleUpdatedAt || 0),
+                optionsUpdatedAt: Math.max(localState.optionsUpdatedAt || 0, r.optionsUpdatedAt || 0),
+                customOptions: useRemoteOptions ? r.customOptions : localState.customOptions,
+                tasks: mergeItemArrays(localState.tasks, r.tasks, mergedDeleted),
+                studyLogs: mergeItemArrays(localState.studyLogs, r.studyLogs, mergedDeleted),
+                deletedIds: mergedDeleted
+            };
+        }
+
+        async function syncWithGoogleSheet({ pushAfterMerge = false, showNotify = false } = {}) {
+            if (!googleSheetUrl) return;
+            if (isSyncing) {
+                if (pushAfterMerge) pendingPush = true;
+                return;
+            }
+
+            isSyncing = true;
+            setSyncBadge('syncing', 'กำลังซิงก์...');
+
+            try {
+                // Step 1: Pull remote state with cache-buster (fixes iOS Safari caching)
+                const sep = googleSheetUrl.includes('?') ? '&' : '?';
+                const getRes = await fetch(`${googleSheetUrl}${sep}t=${Date.now()}`, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+
+                if (!getRes.ok) throw new Error('GET failed');
+                const remoteJson = await getRes.json();
+
+                // Step 2: Smart Merge remote & local
+                const beforeStr = JSON.stringify(state);
+                const remoteStr = JSON.stringify(remoteJson);
+                state = mergeStates(state, remoteJson);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+                const mergedStr = JSON.stringify(state);
+                const needsPush = pushAfterMerge || pendingPush || (mergedStr !== remoteStr);
+                pendingPush = false;
+
+                // Step 3: Push merged state back if local had newer changes
+                if (needsPush) {
+                    await fetch(googleSheetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: mergedStr
+                    });
+                }
+
+                lastSyncTimestamp = Date.now();
+                setSyncBadge('synced', 'ซิงก์ Google Sheet แล้ว');
+                updateLastSyncDisplay();
+
+                if (mergedStr !== beforeStr) {
+                    populateAllDropdowns();
+                    check90DayReset(false);
+                    renderApp();
+                }
+
+                if (showNotify) showToast('ซิงก์ข้อมูลข้ามเครื่องเรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Sync error:', err);
+                setSyncBadge('error', 'ซิงก์ไม่สำเร็จ (บันทึกในเครื่องแล้ว)');
+                if (showNotify) showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบลิงก์', true);
+            } finally {
+                isSyncing = false;
+                if (pendingPush) {
+                    pendingPush = false;
+                    syncWithGoogleSheet({ pushAfterMerge: true, showNotify: false });
+                }
+            }
+        }
+
+        function saveGoogleSheetUrl() {
+            const url = document.getElementById('gsheet-url-input').value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/', true);
+                return;
+            }
+            googleSheetUrl = url;
+            if (url) {
+                localStorage.setItem(GSHEET_URL_KEY, url);
+                updateSyncControlsVisibility();
+                syncWithGoogleSheet({ pushAfterMerge: true, showNotify: true });
+            } else {
+                localStorage.removeItem(GSHEET_URL_KEY);
+                updateSyncControlsVisibility();
+                setSyncBadge('local', 'บันทึกในเครื่องแล้ว');
+                showToast('ยกเลิกการเชื่อมต่อ Google Sheets แล้ว');
+            }
+        }
+
+        function copyAppsScript() {
+            const code = document.getElementById('apps-script-code').value;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code)
+                    .then(() => showToast('คัดลอกโค้ด Apps Script v2 แล้ว'))
+                    .catch(() => fallbackCopy(code));
+            } else {
+                fallbackCopy(code);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.getElementById('apps-script-code');
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            document.execCommand('copy');
+            showToast('คัดลอกโค้ด Apps Script v2 แล้ว');
+        }
+
+        // ==========================================
+        // 6. 90-DAY AUTO-RESET CYCLE
+        // ==========================================
+        function check90DayReset(allowAutoClear = true) {
+            const startStr = state.cycleStartDate || getTodayStr();
+            const endStr = addDays(startStr, 90);
+            const today = parseLocalDate(getTodayStr());
+            const endDate = parseLocalDate(endStr);
+            const remainDays = Math.ceil((endDate - today) / 86400000);
+
+            if (allowAutoClear && remainDays <= 0) {
+                // Auto-reset after 90 days
+                const now = Date.now();
+                state.tasks.forEach(t => state.deletedIds[t.id] = now);
+                state.studyLogs.forEach(s => state.deletedIds[s.id] = now);
+                state.tasks = [];
+                state.studyLogs = [];
+                state.cycleStartDate = getTodayStr();
+                state.cycleUpdatedAt = now;
+                saveState(true);
+                showToast('ครบกำหนด 90 วันแล้ว ระบบเริ่มต้นรอบใหม่เรียบร้อย');
+                return check90DayReset(false);
+            }
+
+            const labelText = `รีเซ็ตอัตโนมัติ: ${formatThaiDateFull(endStr)} (อีก ${Math.max(0, remainDays)} วัน)`;
+            document.getElementById('reset-countdown-text').textContent = labelText;
+            document.getElementById('reset-countdown-text-mobile').textContent = labelText;
+
+            const startEl = document.getElementById('cycle-start-display');
+            const endEl = document.getElementById('cycle-end-display');
+            const remEl = document.getElementById('cycle-remain-display');
+            if (startEl) startEl.textContent = formatThaiDateFull(startStr);
+            if (endEl) endEl.textContent = formatThaiDateFull(endStr);
+            if (remEl) remEl.textContent = `เหลืออีก ${Math.max(0, remainDays)} วัน`;
+        }
+
+        function requestManualCycleReset() {
+            openConfirmModal(
+                'ล้างข้อมูลและเริ่มรอบ 90 วันใหม่?',
+                'งานและบันทึกเวลาเรียนรู้ทั้งหมดจะถูกล้างออก (หมวดหมู่และลิงก์ซิงก์จะยังอยู่)',
+                () => {
+                    const now = Date.now();
+                    state.tasks.forEach(t => state.deletedIds[t.id] = now);
+                    state.studyLogs.forEach(s => state.deletedIds[s.id] = now);
+                    state.tasks = [];
+                    state.studyLogs = [];
+                    state.cycleStartDate = getTodayStr();
+                    state.cycleUpdatedAt = now;
+                    saveState(true);
+                    check90DayReset(false);
+                    renderApp();
+                    closeSettingsModal();
+                    showToast('ล้างข้อมูลและเริ่มนับรอบ 90 วันใหม่แล้ว');
+                }
+            );
+        }
+
+        // ==========================================
+        // 7. DROPDOWN OPTION MANAGER
+        // ==========================================
+        function populateAllDropdowns() {
+            const cats = state.customOptions.taskCategories;
+            const subjs = state.customOptions.studySubjects;
+
+            // Filter category dropdown
+            const filterCat = document.getElementById('filter-category');
+            const prevFilterCat = filterCat.value;
+            filterCat.innerHTML = `<option value="all">ทุกหมวดหมู่</option>` +
+                cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (Array.from(filterCat.options).some(o => o.value === prevFilterCat)) {
+                filterCat.value = prevFilterCat;
+            }
+
+            // Task modal category dropdown
+            const taskCat = document.getElementById('task-category');
+            taskCat.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+            // Study filter subject dropdown
+            const filterSubj = document.getElementById('filter-study-subject');
+            const prevFilterSubj = filterSubj.value;
+            filterSubj.innerHTML = `<option value="all">ทุกวิชา / ทักษะ</option>` +
+                subjs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            if (Array.from(filterSubj.options).some(o => o.value === prevFilterSubj)) {
+                filterSubj.value = prevFilterSubj;
+            }
+
+            // Study modal subject dropdown
+            const studySubj = document.getElementById('study-subject');
+            studySubj.innerHTML = subjs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+            renderOptionManagerLists();
+        }
+
+        function renderOptionManagerLists() {
+            const renderChips = (type, containerId) => {
+                const list = state.customOptions[type];
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                list.forEach((item, index) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-orange-50 dark:bg-obsidian-850 text-slate-800 dark:text-slate-200 border border-orange-200/80 dark:border-violet-500/25';
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = item;
+                    chip.appendChild(textSpan);
+
+                    if (list.length > 1) {
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'text-slate-400 hover:text-rose-500 transition ml-0.5';
+                        delBtn.title = 'ลบตัวเลือก';
+                        delBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+                        delBtn.onclick = () => deleteDropdownOption(type, index);
+                        chip.appendChild(delBtn);
+                    }
+                    container.appendChild(chip);
+                });
+            };
+
+            renderChips('taskCategories', 'list-task-categories');
+            renderChips('studySubjects', 'list-study-subjects');
+            lucide.createIcons();
+        }
+
+        function addDropdownOption(type) {
+            const inputId = type === 'taskCategories' ? 'new-task-cat-input' : 'new-study-subj-input';
+            const input = document.getElementById(inputId);
+            const val = input.value.trim();
+            if (!val) return;
+
+            if (state.customOptions[type].includes(val)) {
+                showToast('มีตัวเลือกนี้อยู่แล้ว', true);
+                return;
+            }
+
+            state.customOptions[type].push(val);
+            state.optionsUpdatedAt = Date.now();
+            input.value = '';
+            saveState(true);
+            populateAllDropdowns();
+            showToast(`เพิ่ม "${val}" แล้ว`);
+        }
+
+        function deleteDropdownOption(type, index) {
+            if (state.customOptions[type].length <= 1) {
+                showToast('ต้องมีอย่างน้อย 1 ตัวเลือก', true);
+                return;
+            }
+            const removed = state.customOptions[type][index];
+            state.customOptions[type].splice(index, 1);
+            state.optionsUpdatedAt = Date.now();
+            saveState(true);
+            populateAllDropdowns();
+            showToast(`ลบ "${removed}" แล้ว`);
+        }
+
+        // ==========================================
+        // 8. VIEW SWITCHING & DATE FILTERING
+        // ==========================================
+        function switchView(view) {
+            currentView = view;
+
+            const views = ['table', 'board', 'study'];
+            views.forEach(v => {
+                const tabBtn = document.getElementById(`tab-${v}`);
+                const section = document.getElementById(`view-${v}`);
+                if (v === view) {
+                    tabBtn.className = 'flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-gradient-to-r from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-600 text-white shadow-sm';
+                    section.classList.remove('hidden');
+                    if (v === 'board') section.classList.add('grid');
+                } else {
+                    tabBtn.className = 'flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-white';
+                    section.classList.add('hidden');
+                    if (v === 'board') section.classList.remove('grid');
+                }
+            });
+
+            const isTaskView = view === 'table' || view === 'board';
+            document.getElementById('summary-section').classList.toggle('hidden', !isTaskView);
+            document.getElementById('task-date-controls').classList.toggle('hidden', !isTaskView);
+            document.getElementById('task-search-controls').classList.toggle('hidden', !isTaskView);
+
+            const addLabel = isTaskView ? 'เพิ่มงานใหม่' : 'บันทึกเวลาเรียน';
+            document.getElementById('btn-primary-add-label').textContent = addLabel;
+            document.getElementById('mobile-fab-label').textContent = addLabel;
+
+            renderApp();
+        }
+
+        function handlePrimaryAdd() {
+            if (currentView === 'study') openStudyModal();
+            else openTaskModal();
+        }
+
+        function setDateFilterMode(mode, shouldRender = true) {
+            dateFilterMode = mode;
+            const weekBtn = document.getElementById('btn-date-week');
+            const allBtn = document.getElementById('btn-date-all');
+            const startInput = document.getElementById('filter-date-start');
+            const endInput = document.getElementById('filter-date-end');
+
+            const activeCls = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition text-center bg-white dark:bg-obsidian-700 text-orange-600 dark:text-violet-300 shadow-sm';
+            const idleCls = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition text-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white';
+
+            if (mode === 'week') {
+                const wk = getCurrentWeekRange();
+                startInput.value = wk.start;
+                endInput.value = wk.end;
+                weekBtn.className = activeCls;
+                allBtn.className = idleCls;
+            } else if (mode === 'all') {
+                startInput.value = '';
+                endInput.value = '';
+                weekBtn.className = idleCls;
+                allBtn.className = activeCls;
+            } else {
+                weekBtn.className = idleCls;
+                allBtn.className = idleCls;
+            }
+
+            if (shouldRender) renderApp();
+        }
+
+        function onCustomDateChange() {
+            const startInput = document.getElementById('filter-date-start');
+            const endInput = document.getElementById('filter-date-end');
+            if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                endInput.value = startInput.value;
+            }
+            setDateFilterMode('custom', true);
+        }
+
+        function getFilteredTasks() {
+            const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            const cat = document.getElementById('filter-category').value;
+            const prio = document.getElementById('filter-priority').value;
+            const startVal = document.getElementById('filter-date-start').value;
+            const endVal = document.getElementById('filter-date-end').value;
+            const wk = getCurrentWeekRange();
+
+            const weekInfoText = document.getElementById('week-info-text');
+            if (dateFilterMode === 'week') {
+                weekInfoText.textContent = `สัปดาห์นี้ (${formatThaiDateFull(wk.start)} – ${formatThaiDateFull(wk.end)}) + งานค้างที่ยังไม่เสร็จ`;
+            } else if (dateFilterMode === 'all') {
+                weekInfoText.textContent = 'กำลังแสดงงานทั้งหมดในรอบ 90 วันปัจจุบัน';
+            } else {
+                weekInfoText.textContent = `ช่วงวันที่เลือก: ${startVal ? formatThaiDateFull(startVal) : 'เริ่มต้น'} ถึง ${endVal ? formatThaiDateFull(endVal) : 'ล่าสุด'}`;
+            }
+
+            return state.tasks.filter(t => {
+                // Date filter
+                if (dateFilterMode === 'week') {
+                    const inWeek = t.date >= wk.start && t.date <= wk.end;
+                    const isOverdueUnfinished = t.date < wk.start && t.status !== 'done';
+                    if (!inWeek && !isOverdueUnfinished) return false;
+                } else if (dateFilterMode === 'custom') {
+                    if (startVal && t.date < startVal) return false;
+                    if (endVal && t.date > endVal) return false;
+                }
+
+                // Category & Priority & Search
+                if (cat !== 'all' && t.category !== cat) return false;
+                if (prio !== 'all' && t.priority !== prio) return false;
+                if (query) {
+                    const hay = `${t.title} ${t.desc || ''} ${t.category}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                // Done at bottom, then by date ascending, then high priority first
+                if ((a.status === 'done') !== (b.status === 'done')) return a.status === 'done' ? 1 : -1;
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                const pRank = { high: 0, medium: 1, low: 2 };
+                return (pRank[a.priority] ?? 1) - (pRank[b.priority] ?? 1);
+            });
+        }
+
+        // ==========================================
+        // 9. RENDER APP (TABLE, BOARD, STATS)
+        // ==========================================
+        function renderApp() {
+            if (currentView === 'study') {
+                renderStudyView();
+                return;
+            }
+
+            const tasks = getFilteredTasks();
+            const wk = getCurrentWeekRange();
+
+            // Update Summary Stats
+            document.getElementById('stat-total').textContent = tasks.length;
+            document.getElementById('stat-todo').textContent = tasks.filter(t => t.status === 'todo').length;
+            document.getElementById('stat-inprogress').textContent = tasks.filter(t => t.status === 'inprogress').length;
+            document.getElementById('stat-done').textContent = tasks.filter(t => t.status === 'done').length;
+
+            if (currentView === 'table') {
+                renderTableView(tasks, wk);
+            } else if (currentView === 'board') {
+                renderBoardView(tasks, wk);
+            }
+            lucide.createIcons();
+        }
+
+        function getPriorityBadge(priority) {
+            if (priority === 'high') {
+                return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300">🔴 ด่วนมาก</span>';
+            }
+            if (priority === 'low') {
+                return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">🟢 ทั่วไป</span>';
+            }
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">🟡 ปานกลาง</span>';
+        }
+
+        function renderTableView(tasks, wk) {
+            const tbody = document.getElementById('table-body');
+            const mobileList = document.getElementById('mobile-task-list');
+            const emptyState = document.getElementById('table-empty-state');
+            const desktopWrap = document.getElementById('desktop-table-wrapper');
+
+            if (tasks.length === 0) {
+                tbody.innerHTML = '';
+                mobileList.innerHTML = '';
+                desktopWrap.classList.add('md:hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            desktopWrap.classList.remove('md:hidden');
+
+            // Desktop / iPad Table Rows
+            tbody.innerHTML = tasks.map(t => {
+                const isDone = t.status === 'done';
+                const isOverdue = t.date < wk.start && !isDone;
+                return `
+                    <tr class="hover:bg-orange-50/50 dark:hover:bg-obsidian-850/60 transition ${isDone ? 'opacity-60' : ''}">
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="toggleTaskDone('${t.id}')" class="w-5 h-5 rounded-md border flex items-center justify-center mx-auto transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-violet-500/40 hover:border-orange-500 dark:hover:border-violet-400'}">
+                                ${isDone ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                            </button>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-medium text-slate-900 dark:text-white ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${escapeHtml(t.title)}</span>
+                                ${isOverdue ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">ค้างเก่า</span>' : ''}
+                            </div>
+                            ${t.desc ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(t.desc)}</p>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-medium bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-violet-300 border border-orange-200/70 dark:border-violet-500/20">${escapeHtml(t.category)}</span>
+                        </td>
+                        <td class="py-3.5 px-4">${getPriorityBadge(t.priority)}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatThaiDateShort(t.date)}</td>
+                        <td class="py-3.5 px-4">
+                            <select onchange="changeTaskStatus('${t.id}', this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/30 dark:focus:ring-violet-500/30">
+                                <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>รอดำเนินการ</option>
+                                <option value="inprogress" ${t.status === 'inprogress' ? 'selected' : ''}>กำลังทำ</option>
+                                <option value="done" ${t.status === 'done' ? 'selected' : ''}>เสร็จสิ้นแล้ว</option>
+                            </select>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button onclick="openTaskModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-orange-600 dark:hover:text-violet-400 rounded-lg hover:bg-orange-50 dark:hover:bg-obsidian-800 transition" title="แก้ไข">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="requestDeleteTask('${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 transition" title="ลบ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Mobile Card List (< 768px)
+            mobileList.innerHTML = tasks.map(t => {
+                const isDone = t.status === 'done';
+                const isOverdue = t.date < wk.start && !isDone;
+                return `
+                    <div class="bg-white dark:bg-obsidian-900/90 p-4 rounded-2xl border border-orange-200/70 dark:border-violet-500/15 shadow-sm space-y-3 ${isDone ? 'opacity-65' : ''}">
+                        <div class="flex items-start gap-3">
+                            <button onclick="toggleTaskDone('${t.id}')" class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-violet-500/40'}">
+                                ${isDone ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+                            </button>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h3 class="font-semibold text-sm text-slate-900 dark:text-white ${isDone ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</h3>
+                                    ${isOverdue ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">ค้างเก่า</span>' : ''}
+                                </div>
+                                ${t.desc ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t.desc)}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center flex-wrap gap-1.5">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-violet-300 border border-orange-200/70 dark:border-violet-500/20">${escapeHtml(t.category)}</span>
+                            ${getPriorityBadge(t.priority)}
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 ml-auto flex items-center gap-1">
+                                <i data-lucide="calendar" class="w-3 h-3"></i> ${formatThaiDateShort(t.date)}
+                            </span>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 dark:border-violet-500/10 flex items-center justify-between gap-2">
+                            <select onchange="changeTaskStatus('${t.id}', this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-violet-500/20 text-slate-700 dark:text-slate-200">
+                                <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>รอดำเนินการ</option>
+                                <option value="inprogress" ${t.status === 'inprogress' ? 'selected' : ''}>กำลังทำ</option>
+                                <option value="done" ${t.status === 'done' ? 'selected' : ''}>เสร็จสิ้นแล้ว</option>
+                            </select>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openTaskModal('${t.id}')" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-obsidian-800 rounded-lg flex items-center gap-1">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> แก้ไข
+                                </button>
+                                <button onclick="requestDeleteTask('${t.id}')" class="p-1.5 text-rose-500 bg-rose-50 dark:bg-rose-500/10 rounded-lg">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBoardView(tasks, wk) {
+            const cols = {
+                todo: document.getElementById('board-col-todo'),
+                inprogress: document.getElementById('board-col-inprogress'),
+                done: document.getElementById('board-col-done')
+            };
+
+            ['todo', 'inprogress', 'done'].forEach(status => {
+                const items = tasks.filter(t => t.status === status);
+                document.getElementById(`board-count-${status}`).textContent = items.length;
+
+                if (items.length === 0) {
+                    cols[status].innerHTML = `<div class="h-28 rounded-xl border border-dashed border-orange-200 dark:border-violet-500/20 flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">ไม่มีรายการ</div>`;
+                    return;
+                }
+
+                cols[status].innerHTML = items.map(t => {
+                    const isOverdue = t.date < wk.start && status !== 'done';
+                    return `
+                        <div class="bg-white dark:bg-obsidian-850 p-3.5 rounded-xl border border-orange-100 dark:border-violet-500/20 shadow-sm hover:border-orange-400 dark:hover:border-violet-400/50 transition space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-semibold text-sm text-slate-900 dark:text-white leading-snug ${status === 'done' ? 'line-through opacity-60' : ''}">${escapeHtml(t.title)}</h4>
+                                <div class="flex items-center gap-0.5 shrink-0">
+                                    <button onclick="openTaskModal('${t.id}')" class="p-1 text-slate-400 hover:text-orange-500 dark:hover:text-violet-400 rounded"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="requestDeleteTask('${t.id}')" class="p-1 text-slate-400 hover:text-rose-500 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                            ${t.desc ? `<p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(t.desc)}</p>` : ''}
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-orange-50 dark:bg-obsidian-800 text-orange-700 dark:text-violet-300 border border-orange-200/60 dark:border-violet-500/20">${escapeHtml(t.category)}</span>
+                                ${getPriorityBadge(t.priority)}
+                                ${isOverdue ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">ค้างเก่า</span>' : ''}
+                            </div>
+                            <div class="pt-2 border-t border-slate-100 dark:border-violet-500/10 flex items-center justify-between gap-2">
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">${formatThaiDateShort(t.date)}</span>
+                                <div class="flex items-center gap-1">
+                                    ${status !== 'todo' ? `<button onclick="changeTaskStatus('${t.id}', '${status === 'done' ? 'inprogress' : 'todo'}')" class="px-2 py-1 text-[11px] rounded-lg bg-slate-100 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-slate-600 dark:text-slate-300 transition" title="ย้อนสถานะ">←</button>` : ''}
+                                    ${status !== 'done' ? `<button onclick="changeTaskStatus('${t.id}', '${status === 'todo' ? 'inprogress' : 'done'}')" class="px-2 py-1 text-[11px] rounded-lg bg-orange-500/15 dark:bg-violet-500/20 hover:bg-orange-500 hover:text-white dark:hover:bg-violet-600 text-orange-700 dark:text-violet-300 font-medium transition" title="เลื่อนสถานะถัดไป">${status === 'todo' ? 'เริ่มทำ →' : 'เสร็จ ✓'}</button>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+
+        // ==========================================
+        // 10. TASK CRUD ACTIONS
+        // ==========================================
+        function openTaskModal(id = null) {
+            const modal = document.getElementById('task-modal');
+            const form = document.getElementById('task-form');
+            form.reset();
+
+            if (id) {
+                const t = state.tasks.find(item => item.id === id);
+                if (t) {
+                    document.getElementById('task-modal-title').textContent = 'แก้ไขงาน';
+                    document.getElementById('task-id').value = t.id;
+                    document.getElementById('task-title').value = t.title;
+                    document.getElementById('task-desc').value = t.desc || '';
+                    const catSelect = document.getElementById('task-category');
+                    if (!Array.from(catSelect.options).some(o => o.value === t.category)) {
+                        catSelect.add(new Option(t.category, t.category));
+                    }
+                    catSelect.value = t.category;
+                    document.getElementById('task-priority').value = t.priority;
+                    document.getElementById('task-date').value = t.date;
+                    document.getElementById('task-status').value = t.status;
+                }
+            } else {
+                document.getElementById('task-modal-title').textContent = 'เพิ่มงานใหม่';
+                document.getElementById('task-id').value = '';
+                document.getElementById('task-date').value = getTodayStr();
+                document.getElementById('task-priority').value = 'medium';
+                document.getElementById('task-status').value = 'todo';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTaskModal() {
+            const modal = document.getElementById('task-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('task-id').value;
+            const payload = {
+                id: id || generateId('t'),
+                title: document.getElementById('task-title').value.trim(),
+                desc: document.getElementById('task-desc').value.trim(),
+                category: document.getElementById('task-category').value,
+                priority: document.getElementById('task-priority').value,
+                date: document.getElementById('task-date').value,
+                status: document.getElementById('task-status').value,
+                updatedAt: Date.now()
+            };
+
+            if (id) {
+                const idx = state.tasks.findIndex(t => t.id === id);
+                if (idx !== -1) state.tasks[idx] = payload;
+                showToast('อัปเดตงานเรียบร้อยแล้ว');
+            } else {
+                state.tasks.push(payload);
+                showToast('เพิ่มงานใหม่เรียบร้อยแล้ว');
+            }
+
+            saveState(true);
+            closeTaskModal();
+            renderApp();
+        }
+
+        function toggleTaskDone(id) {
+            const t = state.tasks.find(item => item.id === id);
+            if (!t) return;
+            t.status = t.status === 'done' ? 'todo' : 'done';
+            t.updatedAt = Date.now();
+            saveState(true);
+            renderApp();
+        }
+
+        function changeTaskStatus(id, newStatus) {
+            const t = state.tasks.find(item => item.id === id);
+            if (!t) return;
+            t.status = newStatus;
+            t.updatedAt = Date.now();
+            saveState(true);
+            renderApp();
+        }
+
+        function requestDeleteTask(id) {
+            openConfirmModal('ลบรายการงานนี้?', 'รายการนี้จะถูกลบออกและซิงก์ไปยังทุกเครื่อง', () => {
+                state.tasks = state.tasks.filter(t => t.id !== id);
+                state.deletedIds[id] = Date.now();
+                saveState(true);
+                renderApp();
+                showToast('ลบรายการงานแล้ว');
+            });
+        }
+
+        // ==========================================
+        // 11. STUDY TIMELINE SYSTEM (24-HOUR VERTICAL SCHEDULE)
+        // ==========================================
+        const HOUR_HEIGHT = 56; // 56px per hour -> 24h = 1344px
+
+        function getStudyColorClasses(colorKey) {
+            const palette = {
+                orange: 'from-orange-500 to-amber-500 shadow-orange-500/25 border-orange-300/60',
+                violet: 'from-violet-600 to-purple-600 shadow-violet-600/25 border-violet-300/50',
+                indigo: 'from-indigo-600 to-blue-600 shadow-indigo-600/25 border-indigo-300/50',
+                blue: 'from-sky-500 to-blue-600 shadow-sky-500/25 border-sky-300/50',
+                emerald: 'from-emerald-500 to-teal-600 shadow-emerald-500/25 border-emerald-300/50'
+            };
+            return palette[colorKey] || palette.orange;
+        }
+
+        function onStudyDateChange() {
+            selectedStudyDate = document.getElementById('study-date-picker').value || getTodayStr();
+            hasAutoScrolledStudy = false;
+            renderStudyView();
+        }
+
+        function shiftStudyDate(deltaDays) {
+            selectedStudyDate = addDays(selectedStudyDate, deltaDays);
+            document.getElementById('study-date-picker').value = selectedStudyDate;
+            hasAutoScrolledStudy = false;
+            renderStudyView();
+        }
+
+        function setStudyDateToday() {
+            selectedStudyDate = getTodayStr();
+            document.getElementById('study-date-picker').value = selectedStudyDate;
+            hasAutoScrolledStudy = false;
+            renderStudyView();
+        }
+
+        function computeOverlapLayout(logs) {
+            const items = logs.map(l => ({
+                ...l,
+                startMin: timeToMinutes(l.startTime),
+                endMin: timeToMinutes(l.endTime),
+                col: 0,
+                totalCols: 1
+            })).sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+
+            let group = [];
+            let groupEnd = -1;
+
+            const finalizeGroup = (grp) => {
+                if (grp.length === 0) return;
+                const colEnds = [];
+                grp.forEach(item => {
+                    let placed = false;
+                    for (let c = 0; c < colEnds.length; c++) {
+                        if (colEnds[c] <= item.startMin) {
+                            item.col = c;
+                            colEnds[c] = item.endMin;
+                            placed = true;
+                            break;
+                        }
+                    }
+                    if (!placed) {
+                        item.col = colEnds.length;
+                        colEnds.push(item.endMin);
+                    }
+                });
+                const total = colEnds.length;
+                grp.forEach(item => item.totalCols = total);
+            };
+
+            items.forEach(item => {
+                if (group.length === 0 || item.startMin < groupEnd) {
+                    group.push(item);
+                    groupEnd = Math.max(groupEnd, item.endMin);
+                } else {
+                    finalizeGroup(group);
+                    group = [item];
+                    groupEnd = item.endMin;
+                }
+            });
+            finalizeGroup(group);
+            return items;
+        }
+
+        function renderStudyView() {
+            const subjectFilter = document.getElementById('filter-study-subject').value;
+            const gridEl = document.getElementById('study-timeline-grid');
+            const blocksEl = document.getElementById('study-timeline-blocks');
+            const dailyListEl = document.getElementById('study-daily-list');
+            const headingEl = document.getElementById('study-list-heading');
+
+            headingEl.textContent = `ตารางเวลาเรียนรู้ (${formatThaiDateFull(selectedStudyDate)})`;
+
+            // 1) Build 00:00 - 23:00 hour grid rows
+            let gridHtml = '';
+            for (let h = 0; h < 24; h++) {
+                const label = `${String(h).padStart(2, '0')}:00`;
+                gridHtml += `
+                    <div onclick="openStudyModal(null, ${h})" style="height: ${HOUR_HEIGHT}px;" class="flex items-start border-b border-orange-100/80 dark:border-violet-500/10 hover:bg-orange-50/70 dark:hover:bg-violet-500/10 cursor-pointer transition group">
+                        <div class="w-14 sm:w-16 pr-2.5 pt-1 text-right text-[11px] font-mono text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-violet-300 shrink-0 select-none">
+                            ${label}
+                        </div>
+                        <div class="flex-1 h-full border-l border-orange-100 dark:border-violet-500/15 relative">
+                            <div class="absolute left-0 right-0 top-1/2 border-t border-dashed border-slate-200/60 dark:border-violet-500/5 pointer-events-none"></div>
+                        </div>
+                    </div>
+                `;
+            }
+            gridEl.innerHTML = gridHtml;
+
+            // 2) Current time indicator line (only when viewing today)
+            const nowLine = document.getElementById('study-now-line');
+            if (selectedStudyDate === getTodayStr()) {
+                const now = new Date();
+                const nowMins = now.getHours() * 60 + now.getMinutes();
+                nowLine.style.top = `${(nowMins / 60) * HOUR_HEIGHT}px`;
+                nowLine.classList.remove('hidden');
+            } else {
+                nowLine.classList.add('hidden');
+            }
+
+            // 3) Filter logs for selected date & subject
+            const dayLogs = state.studyLogs
+                .filter(s => s.date === selectedStudyDate && (subjectFilter === 'all' || s.subject === subjectFilter))
+                .map(s => ({
+                    ...s,
+                    durationMins: Math.max(0, timeToMinutes(s.endTime) - timeToMinutes(s.startTime))
+                }));
+
+            const totalMins = dayLogs.reduce((acc, item) => acc + item.durationMins, 0);
+            document.getElementById('study-total-duration').textContent = formatDurationThai(totalMins);
+
+            // 4) Render solid colored bars on the 24-hour timeline
+            const layoutLogs = computeOverlapLayout(dayLogs);
+            blocksEl.innerHTML = layoutLogs.map(item => {
+                const topPx = (item.startMin / 60) * HOUR_HEIGHT;
+                const heightPx = Math.max(26, (item.durationMins / 60) * HOUR_HEIGHT);
+                const widthPct = 100 / item.totalCols;
+                const leftPct = item.col * widthPct;
+                const gradCls = getStudyColorClasses(item.color);
+                const isCompact = heightPx < 44;
+
+                return `
+                    <div onclick="event.stopPropagation(); openStudyModal('${item.id}')"
+                         style="top: ${topPx + 1}px; height: ${heightPx - 2}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px);"
+                         class="pointer-events-auto absolute rounded-xl bg-gradient-to-r ${gradCls} text-white px-2.5 py-1.5 shadow-md border cursor-pointer hover:brightness-110 active:scale-[0.99] transition overflow-hidden flex flex-col justify-center">
+                        <div class="flex items-center justify-between gap-1.5 leading-tight">
+                            <span class="font-semibold text-xs sm:text-sm truncate">${escapeHtml(item.subject)}</span>
+                            <span class="text-[10px] sm:text-[11px] font-mono bg-black/20 px-1.5 py-0.5 rounded-md shrink-0">${item.startTime}–${item.endTime}</span>
+                        </div>
+                        ${!isCompact ? `
+                            <div class="text-[11px] text-white/90 truncate mt-0.5">
+                                ⏱ ${formatDurationThai(item.durationMins)}${item.note ? ' • ' + escapeHtml(item.note) : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            // 5) Render Daily Quick List on sidebar
+            if (layoutLogs.length === 0) {
+                dailyListEl.innerHTML = `
+                    <p class="text-xs text-slate-400 dark:text-slate-500 text-center py-5">ยังไม่มีรายการเรียนวันนี้<br>แตะช่องเวลาด้านซ้ายเพื่อเพิ่มได้ทันที</p>
+                `;
+            } else {
+                dailyListEl.innerHTML = layoutLogs.map(item => {
+                    const gradCls = getStudyColorClasses(item.color);
+                    return `
+                        <div onclick="openStudyModal('${item.id}')" class="p-3 rounded-xl bg-slate-50 dark:bg-obsidian-850 border border-slate-200/80 dark:border-violet-500/20 hover:border-orange-400 dark:hover:border-violet-400/50 transition cursor-pointer flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex items-center gap-2.5">
+                                <span class="w-2.5 h-8 rounded-full bg-gradient-to-b ${gradCls} shrink-0"></span>
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.subject)}</p>
+                                    <p class="text-[11px] font-mono text-orange-600 dark:text-violet-400">${item.startTime}–${item.endTime} (${formatDurationThai(item.durationMins)})</p>
+                                </div>
+                            </div>
+                            <button onclick="event.stopPropagation(); requestDeleteStudyLog('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg transition shrink-0" title="ลบ">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 6) Auto-scroll timeline to first session or 07:00
+            if (!hasAutoScrolledStudy) {
+                const scrollEl = document.getElementById('study-timeline-scroll');
+                if (scrollEl) {
+                    const targetHour = layoutLogs.length > 0
+                        ? Math.max(0, Math.floor(layoutLogs[0].startMin / 60) - 1)
+                        : 7;
+                    scrollEl.scrollTop = targetHour * HOUR_HEIGHT;
+                    hasAutoScrolledStudy = true;
+                }
+            }
+
+            renderSubjectBreakdown();
+            lucide.createIcons();
+        }
+
+        function renderSubjectBreakdown() {
+            const container = document.getElementById('study-subject-stats');
+            const totals = {};
+            let grandTotal = 0;
+
+            state.studyLogs.forEach(s => {
+                const mins = Math.max(0, timeToMinutes(s.endTime) - timeToMinutes(s.startTime));
+                totals[s.subject] = (totals[s.subject] || 0) + mins;
+                grandTotal += mins;
+            });
+
+            const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-center py-4">ยังไม่มีสถิติเวลาเรียนรู้สะสม</p>';
+                return;
+            }
+
+            container.innerHTML = entries.map(([subj, mins]) => {
+                const pct = grandTotal > 0 ? Math.round((mins / grandTotal) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">${escapeHtml(subj)}</span>
+                            <span class="text-slate-500 dark:text-slate-400 shrink-0 font-mono">${formatDurationThai(mins)} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-orange-100/80 dark:bg-obsidian-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-500 dark:from-violet-500 dark:to-indigo-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 12. STUDY LOG CRUD ACTIONS
+        // ==========================================
+        function openStudyModal(id = null, defaultHour = null) {
+            const modal = document.getElementById('study-modal');
+            const form = document.getElementById('study-form');
+            const delBtn = document.getElementById('btn-delete-study-in-modal');
+            document.getElementById('study-time-error').classList.add('hidden');
+            form.reset();
+
+            if (id) {
+                const log = state.studyLogs.find(s => s.id === id);
+                if (log) {
+                    document.getElementById('study-modal-title').textContent = 'แก้ไขเวลาเรียนรู้';
+                    document.getElementById('study-id').value = log.id;
+                    const subjSelect = document.getElementById('study-subject');
+                    if (!Array.from(subjSelect.options).some(o => o.value === log.subject)) {
+                        subjSelect.add(new Option(log.subject, log.subject));
+                    }
+                    subjSelect.value = log.subject;
+                    document.getElementById('study-date').value = log.date;
+                    document.getElementById('study-start').value = log.startTime;
+                    document.getElementById('study-end').value = log.endTime;
+                    document.getElementById('study-note').value = log.note || '';
+                    const radio = document.querySelector(`input[name="study-color"][value="${log.color || 'orange'}"]`);
+                    if (radio) radio.checked = true;
+                    delBtn.classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('study-modal-title').textContent = 'บันทึกเวลาเรียนรู้';
+                document.getElementById('study-id').value = '';
+                document.getElementById('study-date').value = selectedStudyDate;
+                const startH = defaultHour !== null ? defaultHour : new Date().getHours();
+                const endH = Math.min(23, startH + 1);
+                document.getElementById('study-start').value = `${String(startH).padStart(2, '0')}:00`;
+                document.getElementById('study-end').value = startH === 23 ? '23:59' : `${String(endH).padStart(2, '0')}:00`;
+                delBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeStudyModal() {
+            const modal = document.getElementById('study-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveStudyLog(e) {
+            e.preventDefault();
+            const startTime = document.getElementById('study-start').value;
+            const endTime = document.getElementById('study-end').value;
+
+            if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+                document.getElementById('study-time-error').classList.remove('hidden');
+                return;
+            }
+
+            const id = document.getElementById('study-id').value;
+            const selectedColor = document.querySelector('input[name="study-color"]:checked')?.value || 'orange';
+            const payload = {
+                id: id || generateId('s'),
+                subject: document.getElementById('study-subject').value,
+                date: document.getElementById('study-date').value,
+                startTime,
+                endTime,
+                color: selectedColor,
+                note: document.getElementById('study-note').value.trim(),
+                updatedAt: Date.now()
+            };
+
+            if (id) {
+                const idx = state.studyLogs.findIndex(s => s.id === id);
+                if (idx !== -1) state.studyLogs[idx] = payload;
+                showToast('แก้ไขบันทึกเวลาเรียนรู้แล้ว');
+            } else {
+                state.studyLogs.push(payload);
+                showToast('บันทึกเวลาเรียนรู้เรียบร้อยแล้ว');
+            }
+
+            selectedStudyDate = payload.date;
+            document.getElementById('study-date-picker').value = selectedStudyDate;
+            saveState(true);
+            closeStudyModal();
+            renderStudyView();
+        }
+
+        function deleteCurrentStudyLog() {
+            const id = document.getElementById('study-id').value;
+            if (!id) return;
+            closeStudyModal();
+            requestDeleteStudyLog(id);
+        }
+
+        function requestDeleteStudyLog(id) {
+            openConfirmModal('ลบบันทึกเวลาเรียนนี้?', 'รายการนี้จะถูกลบออกและซิงก์ไปยังทุกเครื่อง', () => {
+                state.studyLogs = state.studyLogs.filter(s => s.id !== id);
+                state.deletedIds[id] = Date.now();
+                saveState(true);
+                renderStudyView();
+                showToast('ลบบันทึกเวลาเรียนรู้แล้ว');
+            });
+        }
+
+        // ==========================================
+        // 13. SETTINGS MODAL, CONFIRM MODAL & TOAST
+        // ==========================================
+        function handleBackdropClose(event, closeFn) {
+            if (event.target === event.currentTarget) {
+                closeFn();
+            }
+        }
+
+        function openSettingsModal(tab = 'options') {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchSettingsTab(tab);
+            check90DayReset(false);
+            updateLastSyncDisplay();
+            renderOptionManagerLists();
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchSettingsTab(tab) {
+            ['options', 'sync', 'cycle'].forEach(t => {
+                const btn = document.getElementById(`stab-${t}`);
+                const panel = document.getElementById(`settings-panel-${t}`);
+                if (t === tab) {
+                    btn.className = 'pb-2.5 border-b-2 border-orange-500 dark:border-violet-500 text-orange-600 dark:text-violet-400 transition whitespace-nowrap';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'pb-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition whitespace-nowrap';
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = message;
+            icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle');
+            icon.className = `w-4 h-4 shrink-0 ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
