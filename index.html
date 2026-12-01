@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>TaskFlow</title>
+    <title>TaskFlow — ตารางงานส่วนตัว & บันทึกเวลาเรียนรู้</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Prompt & Inter -->
@@ -74,6 +74,10 @@
         .pb-safe {
             padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
         }
+        /* Safe top padding on iPad / iPhone standalone web app */
+        .pt-safe {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
     </style>
 </head>
 <body class="bg-orange-50/40 text-slate-800 dark:bg-obsidian-950 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300 selection:bg-orange-500/25 dark:selection:bg-violet-500/30">
@@ -94,61 +98,61 @@
     </div>
 
     <!-- ==================== 1. HEADER ==================== -->
-    <header class="bg-white/95 dark:bg-obsidian-900/85 backdrop-blur-md border-b border-orange-200/70 dark:border-violet-500/15 sticky top-0 z-30 transition-colors">
-        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 sm:gap-3">
+    <header class="pt-safe bg-white dark:bg-obsidian-900 border-b border-orange-200/70 dark:border-violet-500/20 sticky top-0 z-30 transition-colors shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 md:py-4 flex items-center justify-between gap-3">
             <!-- Brand & Date -->
-            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-orange-500/30 dark:shadow-violet-600/30 shrink-0">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <div class="flex items-center gap-3 md:gap-3.5 min-w-0">
+                <div class="w-10 h-10 md:w-11 md:h-11 bg-gradient-to-br from-orange-500 to-amber-500 dark:from-violet-600 dark:to-indigo-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-orange-500/30 dark:shadow-violet-600/30 shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5 md:w-6 md:h-6"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TaskFlow</h1>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TaskFlow</h1>
                         <!-- Google Sheets Sync Status Badge -->
-                        <button onclick="openSettingsModal('sync')" id="sync-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-obsidian-800 text-orange-800 dark:text-slate-300 border border-orange-200 dark:border-violet-500/20 hover:border-orange-400 dark:hover:border-violet-400 transition max-w-[180px] sm:max-w-none truncate">
+                        <button onclick="openSettingsModal('sync')" id="sync-badge" class="inline-flex items-center gap-1.5 text-[11px] md:text-xs font-medium px-2.5 md:px-3 py-0.5 md:py-1 rounded-full bg-orange-50 dark:bg-obsidian-800 text-orange-800 dark:text-slate-200 border border-orange-200 dark:border-violet-500/25 hover:border-orange-400 dark:hover:border-violet-400 transition max-w-[180px] sm:max-w-none truncate">
                             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                             <span id="sync-text" class="truncate">บันทึกในเครื่องแล้ว</span>
                         </button>
                     </div>
-                    <p id="current-date" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate"></p>
+                    <p id="current-date" class="text-[11px] sm:text-xs md:text-sm text-slate-500 dark:text-slate-300 mt-0.5 truncate"></p>
                 </div>
             </div>
 
             <!-- Right Actions -->
-            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 md:gap-3 shrink-0">
                 <!-- 90-Day Cycle Countdown Pill (iPad Landscape & Desktop) -->
-                <div id="reset-banner" title="ระบบจะล้างข้อมูลอัตโนมัติเมื่อครบ 90 วันเพื่อเริ่มต้นรอบใหม่" class="hidden lg:flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-violet-950/50 text-orange-700 dark:text-violet-300 border border-orange-200 dark:border-violet-500/25">
+                <div id="reset-banner" title="ระบบจะล้างข้อมูลอัตโนมัติเมื่อครบ 90 วันเพื่อเริ่มต้นรอบใหม่" class="hidden lg:flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-orange-50 dark:bg-violet-950/60 text-orange-700 dark:text-violet-200 border border-orange-200 dark:border-violet-500/25">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-orange-500 dark:text-violet-400"></i>
                     <span id="reset-countdown-text">รีเซ็ตอัตโนมัติ: -</span>
                 </div>
 
                 <!-- Manual Sync Button (shown when URL configured) -->
-                <button id="btn-manual-sync" onclick="syncWithGoogleSheet({ showNotify: true })" title="ซิงก์ข้อมูลข้ามเครื่องทันที" class="hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-violet-300 border border-orange-200 dark:border-violet-500/20 transition active:scale-95">
-                    <i id="sync-btn-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <button id="btn-manual-sync" onclick="syncWithGoogleSheet({ showNotify: true })" title="ซิงก์ข้อมูลข้ามเครื่องทันที" class="hidden min-w-[40px] min-h-[40px] md:min-w-[44px] md:min-h-[44px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-violet-300 border border-orange-200 dark:border-violet-500/25 transition active:scale-95">
+                    <i id="sync-btn-icon" data-lucide="refresh-cw" class="w-4 h-4 md:w-5 md:h-5"></i>
                 </button>
 
                 <!-- Theme Toggle -->
-                <button onclick="toggleTheme()" id="btn-theme-toggle" title="สลับโหมดสว่าง / โหมดมืด" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-amber-300 border border-orange-200 dark:border-violet-500/20 transition active:scale-95">
-                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                <button onclick="toggleTheme()" id="btn-theme-toggle" title="สลับโหมดสว่าง / โหมดมืด" class="min-w-[40px] min-h-[40px] md:min-w-[44px] md:min-h-[44px] flex items-center justify-center rounded-xl bg-orange-50 dark:bg-obsidian-800 hover:bg-orange-100 dark:hover:bg-obsidian-700 text-orange-600 dark:text-amber-300 border border-orange-200 dark:border-violet-500/25 transition active:scale-95">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4 md:w-5 md:h-5"></i>
                 </button>
 
                 <!-- Settings / Dropdown Option Manager -->
-                <button onclick="openSettingsModal('options')" title="ตั้งค่าและจัดการตัวเลือก" class="min-h-[40px] px-2.5 sm:px-3.5 rounded-xl bg-white dark:bg-obsidian-800 hover:bg-orange-50 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-violet-500/20 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
-                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange-500 dark:text-violet-400"></i>
+                <button onclick="openSettingsModal('options')" title="ตั้งค่าและจัดการตัวเลือก" class="min-h-[40px] md:min-h-[44px] px-3 md:px-4 rounded-xl bg-white dark:bg-obsidian-800 hover:bg-orange-50 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-violet-500/25 text-xs sm:text-sm md:text-base font-medium flex items-center gap-1.5 md:gap-2 transition active:scale-95">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 md:w-5 md:h-5 text-orange-500 dark:text-violet-400"></i>
                     <span class="hidden sm:inline">ตั้งค่า</span>
                 </button>
 
                 <!-- Primary Add Button (Tablet & Desktop) -->
-                <button onclick="handlePrimaryAdd()" id="btn-primary-add" class="hidden sm:flex min-h-[40px] bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white px-4 rounded-xl text-sm font-medium items-center gap-1.5 transition shadow-md shadow-orange-500/25 dark:shadow-violet-600/25 active:scale-95">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
+                <button onclick="handlePrimaryAdd()" id="btn-primary-add" class="hidden sm:flex min-h-[40px] md:min-h-[44px] bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white px-4 md:px-5 rounded-xl text-sm md:text-base font-medium items-center gap-1.5 md:gap-2 transition shadow-md shadow-orange-500/25 dark:shadow-violet-600/25 active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4 md:w-5 md:h-5"></i>
                     <span id="btn-primary-add-label">เพิ่มงานใหม่</span>
                 </button>
             </div>
         </div>
 
         <!-- Mobile & iPad Portrait 90-Day Countdown Sub-bar -->
-        <div class="lg:hidden px-4 py-1.5 bg-orange-50/90 dark:bg-violet-950/35 border-t border-orange-200/60 dark:border-violet-500/15 flex items-center justify-center gap-1.5 text-[11px] font-medium text-orange-700 dark:text-violet-300">
-            <i data-lucide="refresh-cw" class="w-3 h-3 text-orange-500 dark:text-violet-400"></i>
+        <div class="lg:hidden px-4 py-1.5 md:py-2 bg-orange-50/90 dark:bg-violet-950/50 border-t border-orange-200/60 dark:border-violet-500/20 flex items-center justify-center gap-1.5 text-[11px] md:text-xs font-medium text-orange-700 dark:text-violet-200">
+            <i data-lucide="refresh-cw" class="w-3 h-3 md:w-3.5 md:h-3.5 text-orange-500 dark:text-violet-400"></i>
             <span id="reset-countdown-text-mobile">รีเซ็ตอัตโนมัติ: -</span>
         </div>
     </header>
@@ -625,20 +629,20 @@
                         <p id="last-sync-time-display" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5"></p>
                     </div>
 
-                    <!-- Setup Guide & Copyable Apps Script v2 -->
+                    <!-- Setup Guide & Copyable Apps Script v3 -->
                     <div class="border border-slate-200 dark:border-violet-500/20 rounded-xl overflow-hidden">
                         <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-obsidian-850 flex items-center justify-between border-b border-slate-200 dark:border-violet-500/15">
-                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">โค้ด Apps Script v2 (รองรับ Lock + ข้ามเครื่อง)</span>
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">โค้ด Apps Script v3 (แก้ปัญหาส่งข้ามโดเมน 100%)</span>
                             <button onclick="copyAppsScript()" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 dark:bg-violet-600 dark:hover:bg-violet-500 text-white flex items-center gap-1 transition">
                                 <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกโค้ด
                             </button>
                         </div>
                         <div class="p-3.5 space-y-2 text-xs text-slate-600 dark:text-slate-400">
                             <ol class="list-decimal list-inside space-y-1">
-                                <li>สร้าง/เปิด Google Sheet → เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
-                                <li>วางโค้ดด้านล่างแทนที่ของเดิมแล้วกดบันทึก</li>
-                                <li>กด <strong>ทำให้ใช้งานได้ (Deploy) → การทำให้ใช้งานได้รายการใหม่</strong> เลือก <strong>เว็บแอป (Web app)</strong></li>
-                                <li>ผู้ที่มีสิทธิ์เข้าถึงเลือก <strong>ทุกคน (Anyone)</strong> แล้วนำลิงก์ <code>/exec</code> มาวางในทุกเครื่องที่ใช้งาน</li>
+                                <li>เปิด Google Sheet → เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+                                <li>ลบโค้ดเก่าทั้งหมด แล้ววางโค้ด v3 ด้านล่างแทนที่ กดบันทึก (Ctrl+S)</li>
+                                <li>กด <strong>ทำให้ใช้งานได้ (Deploy) → การทำให้ใช้งานได้รายการใหม่ (New deployment)</strong> *(สำคัญ: ต้องกด New deployment ทุกครั้งที่แก้โค้ด)*</li>
+                                <li>เลือกประเภท <strong>เว็บแอป (Web app)</strong> → ผู้ที่มีสิทธิ์เข้าถึงเลือก <strong>ทุกคน (Anyone)</strong> → คัดลอกลิงก์ <code>/exec</code> ใหม่มาวางด้านบน</li>
                             </ol>
                             <textarea id="apps-script-code" readonly rows="8" class="w-full mt-2 p-2.5 rounded-lg bg-slate-900 text-orange-300 dark:text-violet-300 font-mono text-[11px] focus:outline-none border border-slate-700 dark:border-violet-500/20"></textarea>
                         </div>
@@ -690,43 +694,27 @@
     </div>
 
     <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toast" class="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 bg-slate-900 dark:bg-obsidian-800 text-white px-4 py-3 rounded-xl shadow-xl border border-orange-500/35 dark:border-violet-500/35 text-xs sm:text-sm font-medium flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50 max-w-[90vw] sm:max-w-sm pointer-events-none">
+    <div id="toast" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-obsidian-800 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-orange-500/30 dark:border-violet-500/30 flex items-center gap-2 text-xs sm:text-sm font-medium transition-all duration-300 translate-y-24 opacity-0 pointer-events-none max-w-[90vw]">
         <i id="toast-icon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-        <span id="toast-msg">บันทึกสำเร็จ</span>
+        <span id="toast-msg" class="truncate">บันทึกเรียบร้อย</span>
     </div>
 
-    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         // ==========================================
-        // 1. CONSTANTS & HELPERS
+        // 1. CONSTANTS & UTILITIES
         // ==========================================
-        const STORAGE_KEY = 'taskflow_personal_state_v3';
-        const LEGACY_STORAGE_KEY = 'taskflow_personal_state_v2';
-        const GSHEET_URL_KEY = 'taskflow_gsheet_api_url';
+        const STORAGE_KEY = 'taskflow_state_v2';
+        const LEGACY_STORAGE_KEY = 'taskflow_state_v1';
         const THEME_KEY = 'taskflow_theme';
-        const AUTO_SYNC_INTERVAL_MS = 30000; // Auto-pull every 30s when active
+        const GSHEET_URL_KEY = 'taskflow_gsheet_url';
+        const AUTO_SYNC_INTERVAL_MS = 30000;
 
-        const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var dbSheet = ss.getSheetByName("AppDB") || ss.insertSheet("AppDB");
-  var lastRow = dbSheet.getLastRow();
-  var raw = "";
-  if (lastRow > 0) {
-    var values = dbSheet.getRange(1, 1, lastRow, 1).getValues();
-    for (var i = 0; i < values.length; i++) {
-      if (values[i][0]) raw += String(values[i][0]);
-    }
-  }
-  return ContentService.createTextOutput(raw ? raw : "{}")
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
+        const GOOGLE_APPS_SCRIPT_TEMPLATE = `function saveStateToSheet(jsonStr) {
   var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
   try {
-    lock.waitLock(10000); // Wait up to 10s if another device is writing
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var jsonStr = e.postData.contents;
     var data = JSON.parse(jsonStr);
 
     // 1) Save full JSON state in chunks (safe beyond 50,000 chars)
@@ -740,7 +728,7 @@ function doPost(e) {
     if (chunks.length > 0) {
       dbSheet.getRange(1, 1, chunks.length, 1).setValues(chunks);
     }
-    dbSheet.getRange(1, 2).setValue("Last Sync: " + new Date().toLocaleString());
+    dbSheet.getRange(1, 2).setValue("Last Sync: " + new Date().toLocaleString("th-TH"));
 
     // 2) Export readable Tasks sheet
     var taskSheet = ss.getSheetByName("Tasks") || ss.insertSheet("Tasks");
@@ -760,13 +748,48 @@ function doPost(e) {
     });
     studySheet.getRange(1, 1, studyRows.length, 6).setValues(studyRows);
 
-    return ContentService.createTextOutput(JSON.stringify({ status: "ok", syncedAt: Date.now() }))
+    return { status: "ok", syncedAt: Date.now() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  try {
+    // Support saving via GET payload (avoids cross-origin POST/no-cors issues on mobile & GitHub Pages)
+    if (e && e.parameter && e.parameter.action === "save" && e.parameter.payload) {
+      var res = saveStateToSheet(e.parameter.payload);
+      return ContentService.createTextOutput(JSON.stringify(res))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var dbSheet = ss.getSheetByName("AppDB") || ss.insertSheet("AppDB");
+    var lastRow = dbSheet.getLastRow();
+    var raw = "";
+    if (lastRow > 0) {
+      var values = dbSheet.getRange(1, 1, lastRow, 1).getValues();
+      for (var i = 0; i < values.length; i++) {
+        if (values[i][0]) raw += String(values[i][0]);
+      }
+    }
+    return ContentService.createTextOutput(raw ? raw : "{}")
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: String(err) }))
       .setMimeType(ContentService.MimeType.JSON);
-  } finally {
-    lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  try {
+    var jsonStr = (e && e.parameter && e.parameter.payload) ? e.parameter.payload : e.postData.contents;
+    var res = saveStateToSheet(jsonStr);
+    return ContentService.createTextOutput(JSON.stringify(res))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }`;
 
@@ -860,59 +883,17 @@ function doPost(e) {
 
         function createDefaultState() {
             const today = getTodayStr();
-            const now = Date.now();
             return {
+                isFreshUnedited: true,
                 cycleStartDate: today,
-                cycleUpdatedAt: now,
-                optionsUpdatedAt: now,
+                cycleUpdatedAt: 0,
+                optionsUpdatedAt: 0,
                 customOptions: {
                     taskCategories: ['งานประจำ', 'ส่วนตัว', 'สุขภาพ', 'การเงิน'],
                     studySubjects: ['ภาษาอังกฤษ', 'เขียนโค้ด', 'ภาษาญี่ปุ่น', 'อ่านหนังสือ']
                 },
-                tasks: [
-                    {
-                        id: generateId('t'),
-                        title: 'วางแผนเป้าหมายประจำสัปดาห์',
-                        desc: 'จัดลำดับความสำคัญงานที่ต้องทำให้เสร็จก่อนวันศุกร์',
-                        category: 'งานประจำ',
-                        priority: 'high',
-                        date: today,
-                        status: 'inprogress',
-                        updatedAt: now
-                    },
-                    {
-                        id: generateId('t'),
-                        title: 'ออกกำลังกาย 30 นาที',
-                        desc: 'วิ่งเบาๆ หรือยืดเหยียดช่วงเย็น',
-                        category: 'สุขภาพ',
-                        priority: 'medium',
-                        date: today,
-                        status: 'todo',
-                        updatedAt: now
-                    }
-                ],
-                studyLogs: [
-                    {
-                        id: generateId('s'),
-                        subject: 'ภาษาอังกฤษ',
-                        date: today,
-                        startTime: '09:00',
-                        endTime: '10:30',
-                        color: 'orange',
-                        note: 'ฝึกฟัง Podcast และสรุปคำศัพท์ใหม่',
-                        updatedAt: now
-                    },
-                    {
-                        id: generateId('s'),
-                        subject: 'เขียนโค้ด',
-                        date: today,
-                        startTime: '19:00',
-                        endTime: '21:00',
-                        color: 'violet',
-                        note: 'ฝึกทำโปรเจกต์เว็บส่วนตัว',
-                        updatedAt: now
-                    }
-                ],
+                tasks: [],
+                studyLogs: [],
                 deletedIds: {}
             };
         }
@@ -920,13 +901,13 @@ function doPost(e) {
         function normalizeState(raw) {
             const base = createDefaultState();
             if (!raw || typeof raw !== 'object') return base;
-            const now = Date.now();
-            const tasks = Array.isArray(raw.tasks) ? raw.tasks.map(t => ({ ...t, updatedAt: t.updatedAt || now })) : [];
-            const studyLogs = Array.isArray(raw.studyLogs) ? raw.studyLogs.map(s => ({ ...s, updatedAt: s.updatedAt || now })) : [];
+            const tasks = Array.isArray(raw.tasks) ? raw.tasks.map(t => ({ ...t, updatedAt: t.updatedAt || 1 })) : [];
+            const studyLogs = Array.isArray(raw.studyLogs) ? raw.studyLogs.map(s => ({ ...s, updatedAt: s.updatedAt || 1 })) : [];
             return {
+                isFreshUnedited: Boolean(raw.isFreshUnedited),
                 cycleStartDate: raw.cycleStartDate || base.cycleStartDate,
-                cycleUpdatedAt: raw.cycleUpdatedAt || now,
-                optionsUpdatedAt: raw.optionsUpdatedAt || now,
+                cycleUpdatedAt: raw.cycleUpdatedAt || 0,
+                optionsUpdatedAt: raw.optionsUpdatedAt || 0,
                 customOptions: {
                     taskCategories: (raw.customOptions && Array.isArray(raw.customOptions.taskCategories) && raw.customOptions.taskCategories.length)
                         ? raw.customOptions.taskCategories
@@ -1045,6 +1026,7 @@ function doPost(e) {
         // 5. STATE PERSISTENCE & SMART MULTI-DEVICE SYNC
         // ==========================================
         function saveState(shouldPushRemote = true) {
+            state.isFreshUnedited = false;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (e) {
@@ -1121,6 +1103,12 @@ function doPost(e) {
                 return localState;
             }
             const r = normalizeState(remoteState);
+            r.isFreshUnedited = false;
+
+            // If this device has never edited anything yet, adopt remote state directly
+            if (localState.isFreshUnedited) {
+                return r;
+            }
 
             // Merge deletedIds tombstones (keep newest deletion timestamp, prune > 100 days old)
             const cutoff = Date.now() - (100 * 86400000);
@@ -1132,10 +1120,11 @@ function doPost(e) {
             });
 
             // If one side did a manual/auto 90-day cycle reset more recently, honor its cycleStartDate
-            const useRemoteCycle = (r.cycleUpdatedAt || 0) > (localState.cycleUpdatedAt || 0);
-            const useRemoteOptions = (r.optionsUpdatedAt || 0) > (localState.optionsUpdatedAt || 0);
+            const useRemoteCycle = (r.cycleUpdatedAt || 0) >= (localState.cycleUpdatedAt || 0) && (r.cycleUpdatedAt || 0) > 0;
+            const useRemoteOptions = (r.optionsUpdatedAt || 0) >= (localState.optionsUpdatedAt || 0) && (r.optionsUpdatedAt || 0) > 0;
 
             return {
+                isFreshUnedited: false,
                 cycleStartDate: useRemoteCycle ? r.cycleStartDate : localState.cycleStartDate,
                 cycleUpdatedAt: Math.max(localState.cycleUpdatedAt || 0, r.cycleUpdatedAt || 0),
                 optionsUpdatedAt: Math.max(localState.optionsUpdatedAt || 0, r.optionsUpdatedAt || 0),
@@ -1157,7 +1146,7 @@ function doPost(e) {
             setSyncBadge('syncing', 'กำลังซิงก์...');
 
             try {
-                // Step 1: Pull remote state with cache-buster (fixes iOS Safari caching)
+                // Step 1: Pull remote state with cache-buster (fixes iOS/iPadOS Safari caching)
                 const sep = googleSheetUrl.includes('?') ? '&' : '?';
                 const getRes = await fetch(`${googleSheetUrl}${sep}t=${Date.now()}`, {
                     method: 'GET',
@@ -1166,25 +1155,41 @@ function doPost(e) {
 
                 if (!getRes.ok) throw new Error('GET failed');
                 const remoteJson = await getRes.json();
+                const hasRemoteData = remoteJson && typeof remoteJson === 'object' && Object.keys(remoteJson).length > 0;
 
-                // Step 2: Smart Merge remote & local
+                // Step 2: Smart Merge remote & local (never overwrite remote with an unedited fresh device)
                 const beforeStr = JSON.stringify(state);
                 const remoteStr = JSON.stringify(remoteJson);
+                const wasFresh = state.isFreshUnedited;
                 state = mergeStates(state, remoteJson);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
                 const mergedStr = JSON.stringify(state);
-                const needsPush = pushAfterMerge || pendingPush || (mergedStr !== remoteStr);
+                const needsPush = (!wasFresh || !hasRemoteData) && (pushAfterMerge || pendingPush || (mergedStr !== remoteStr));
                 pendingPush = false;
 
                 // Step 3: Push merged state back if local had newer changes
                 if (needsPush) {
-                    await fetch(googleSheetUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: mergedStr
-                    });
+                    const encoded = encodeURIComponent(mergedStr);
+                    // If payload fits safely in URL (< 6000 chars), use GET save so we get real JSON confirmation without CORS block
+                    if (encoded.length < 6000) {
+                        const pushRes = await fetch(`${googleSheetUrl}${sep}action=save&payload=${encoded}&t=${Date.now()}`, {
+                            method: 'GET',
+                            cache: 'no-store'
+                        });
+                        if (!pushRes.ok) throw new Error('GET save failed');
+                        const pushJson = await pushRes.json();
+                        if (pushJson.status !== 'ok') throw new Error(pushJson.message || 'Save rejected');
+                    } else {
+                        // Fallback to URL-encoded form POST for large datasets
+                        const formBody = new URLSearchParams();
+                        formBody.append('payload', mergedStr);
+                        await fetch(googleSheetUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            body: formBody
+                        });
+                    }
                 }
 
                 lastSyncTimestamp = Date.now();
@@ -1221,7 +1226,8 @@ function doPost(e) {
             if (url) {
                 localStorage.setItem(GSHEET_URL_KEY, url);
                 updateSyncControlsVisibility();
-                syncWithGoogleSheet({ pushAfterMerge: true, showNotify: true });
+                // Pull & merge from sheet first so a new device never overwrites existing sheet data
+                syncWithGoogleSheet({ pushAfterMerge: !state.isFreshUnedited, showNotify: true });
             } else {
                 localStorage.removeItem(GSHEET_URL_KEY);
                 updateSyncControlsVisibility();
@@ -1234,7 +1240,7 @@ function doPost(e) {
             const code = document.getElementById('apps-script-code').value;
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(code)
-                    .then(() => showToast('คัดลอกโค้ด Apps Script v2 แล้ว'))
+                    .then(() => showToast('คัดลอกโค้ด Apps Script v3 แล้ว'))
                     .catch(() => fallbackCopy(code));
             } else {
                 fallbackCopy(code);
@@ -1246,7 +1252,7 @@ function doPost(e) {
             ta.select();
             ta.setSelectionRange(0, text.length);
             document.execCommand('copy');
-            showToast('คัดลอกโค้ด Apps Script v2 แล้ว');
+            showToast('คัดลอกโค้ด Apps Script v3 แล้ว');
         }
 
         // ==========================================
